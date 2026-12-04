@@ -107,7 +107,19 @@ Tài liệu này quản lý chiến lược kiểm thử, bộ kịch bản ki�
 
 ---
 
-## 6. Kế hoạch kiểm thử các giai đoạn tiếp theo
+## 6. Kết quả kiểm thử Giai đoạn 4 (`v0.4.0` — Ngày 05/12/2026)
+
+- **Lệnh chạy:** `C:\xampp\php\php.exe artisan test`
+- **Kết quả tổng toàn hệ thống (GĐ 1 → GĐ 4):** **26/26 PASS (1.141 assertions, 0 FAIL, 8.14s)**.
+
+| Nhóm kiểm thử mới GĐ 4 | Test Case | Kết quả |
+|---|---|---|
+| `Tests\Feature\ExcelImportExportRoundTripTest` | Luồng đầy đủ Nhập file mẫu Phụ lục A → Giải trình & Duyệt ô 1 (`Z_NEW`) → HR sửa trực tiếp ô 2 (`Z_HR`) → Giải trình chờ duyệt ô 3 (`pending`) → Xuất Excel gốc chế độ FULL: tự đánh dấu `_BAN_TAM`, bảo toàn SHA-256 100% `connections.xml`, `customXml/item1.xml`, `ctrlProps/ctrlProp1.xml`, `calcChain.xml`, Form Control `ObjectType="Button"` trong `vmlDrawing1.vml` còn nguyên bên cạnh 3 Note mới, đúng 3 ô đổi giá trị/style (ô pending giữ ca gốc), **0 ô khác thay đổi** (~900+ assertions); kiểm thử chế độ dự phòng giữ nguyên `vmlDrawing1.vml` byte-for-byte + thêm sheet `"Lịch sử điều chỉnh"`; chặn Nhà hàng xuất/tải (`403`) | **PASS** |
+| `Tests\Feature\ReportsAndDashboardTest` | Báo cáo `/reports` lọc đa chiều & KPI chính xác; Dashboard HR hiển thị bảng tiến độ theo nhà hàng & cảnh báo `Trễ hạn`; xuất bảng Excel `/reports/export` trả về `.xlsx` hợp lệ; **Chống IDOR:** Nhà hàng A chỉ thấy dữ liệu của mình và bị `403` khi truy vấn `/reports` hoặc `/reports/export` của Nhà hàng B | **PASS** |
+
+---
+
+## 7. Kế hoạch kiểm thử các giai đoạn tiếp theo
 
 - **Giai đoạn 1 (`v0.1.0`):** Auth, 2FA, RBAC, IDOR test (user nhà hàng A thử gọi URL nhà hàng B → `403`), Upload Excel thật (~1.100 dòng), lọc dòng lỗi, kỳ chồng lấn (không ghi đè ô `approved`), hiển thị lịch ca PC & Mobile.
 - **Giai đoạn 2 (`v0.2.0`):** Ô trống bị chặn ở cả UI và POST API, giải trình 1 ô & nhiều ô, nén ảnh client + xóa EXIF server, truy cập ảnh trái phép → `403`, rút giải trình, hết hạn bị chặn, 2 tab cùng gửi (khóa lạc quan).

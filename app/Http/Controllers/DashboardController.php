@@ -9,6 +9,7 @@ use App\Models\PeriodRestaurant;
 use App\Models\Restaurant;
 use App\Models\ShiftRecord;
 use App\Models\User;
+use App\Modules\Reports\Services\ReportService;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
@@ -58,10 +59,14 @@ class DashboardController extends Controller
             ]);
         }
 
+        $restaurantProgress = app(ReportService::class)->periodRestaurantProgress($activePeriod);
+
         return view('dashboard.hr-admin', [
             'user' => $user,
             'activePeriod' => $activePeriod,
             'recentPeriods' => $accessiblePeriods,
+            'restaurantProgress' => $restaurantProgress,
+            'overdueCount' => $restaurantProgress->where('is_overdue', true)->count(),
             'stats' => [
                 'restaurants' => Restaurant::query()->where('is_active', true)->count(),
                 'employees' => Employee::query()->where('is_active', true)->count(),

@@ -12,9 +12,11 @@ use App\Http\Controllers\Auth\TwoFactorController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\EvidenceController;
 use App\Http\Controllers\ExplanationController;
+use App\Http\Controllers\ExportController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\PeriodController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\ReportController;
 use App\Http\Controllers\RosterController;
 use Illuminate\Support\Facades\Route;
 
@@ -65,6 +67,10 @@ Route::middleware(['auth', 'active', 'password.changed', '2fa'])->group(function
     Route::post('/notifications/{id}/read', [NotificationController::class, 'markRead'])->name('notifications.read');
     Route::post('/notifications/read-all', [NotificationController::class, 'markAllRead'])->name('notifications.read-all');
 
+    // Bao cao & thong ke (Admin/HR xem toan bo; Nha hang xem pham vi duoc gan)
+    Route::get('/reports', [ReportController::class, 'index'])->name('reports.index');
+    Route::get('/reports/export', [ReportController::class, 'export'])->name('reports.export');
+
     Route::get('/profile', [ProfileController::class, 'show'])->name('profile.show');
     Route::get('/profile/notification-settings', [ProfileController::class, 'notificationSettings'])->name('profile.notifications');
     Route::post('/profile/notification-settings', [ProfileController::class, 'updateNotificationSettings'])->name('profile.notifications.update');
@@ -91,6 +97,11 @@ Route::middleware(['auth', 'active', 'password.changed', '2fa'])->group(function
         Route::post('/periods/{period}/restaurants/{restaurant}/extend', [PeriodController::class, 'extendRestaurant'])->name('periods.restaurants.extend');
         Route::post('/periods/{period}/lock', [PeriodController::class, 'lock'])->name('periods.lock');
         Route::post('/periods/{period}/reopen', [PeriodController::class, 'reopen'])->name('periods.reopen');
+
+        // Xuat Excel giu nguyen dinh dang goc
+        Route::get('/exports', [ExportController::class, 'index'])->name('exports.index');
+        Route::post('/periods/{period}/export-excel', [ExportController::class, 'exportPeriod'])->name('periods.export-excel');
+        Route::get('/exports/{exportLog}/download', [ExportController::class, 'download'])->name('exports.download');
 
         Route::get('/admin/restaurants', [RestaurantController::class, 'index'])->name('admin.restaurants.index');
         Route::get('/admin/employees', [EmployeeController::class, 'index'])->name('admin.employees.index');

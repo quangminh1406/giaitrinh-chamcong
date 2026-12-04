@@ -20,7 +20,7 @@
     <aside class="app-sidebar">
         <div class="brand-box">
             <i class="bi bi-calendar2-check-fill text-primary fs-5"></i>
-            <span class="brand-text">Giải trình Ca <span class="badge bg-primary ms-1" style="font-size:10px;">v0.3</span></span>
+            <span class="brand-text">Giải trình Ca <span class="badge bg-primary ms-1" style="font-size:10px;">v0.4</span></span>
         </div>
 
         <nav class="mt-2 flex-grow-1">
@@ -36,6 +36,10 @@
                 <i class="bi bi-chat-square-text"></i><span class="nav-label">{{ $currentUser->isRestaurant() ? 'Giải trình của tôi' : 'Danh sách giải trình' }}</span>
             </a>
 
+            <a href="{{ route('reports.index') }}" class="nav-link {{ request()->routeIs('reports.*') ? 'active' : '' }}" title="Báo cáo & thống kê">
+                <i class="bi bi-bar-chart-line"></i><span class="nav-label">Báo cáo & Thống kê</span>
+            </a>
+
             @if($currentUser->isHrOrAdmin())
                 <div class="nav-section">Nghiệp vụ HR</div>
                 <a href="{{ route('approvals.index') }}" class="nav-link {{ request()->routeIs('approvals.*') ? 'active' : '' }}" title="Hàng đợi duyệt">
@@ -49,6 +53,9 @@
                 </a>
                 <a href="{{ route('periods.index') }}" class="nav-link {{ request()->routeIs('periods.*') ? 'active' : '' }}" title="Kỳ dữ liệu & Upload Excel">
                     <i class="bi bi-file-earmark-spreadsheet"></i><span class="nav-label">Kỳ dữ liệu & Excel</span>
+                </a>
+                <a href="{{ route('exports.index') }}" class="nav-link {{ request()->routeIs('exports.*') ? 'active' : '' }}" title="Xuất Excel giữ form gốc">
+                    <i class="bi bi-file-earmark-arrow-down"></i><span class="nav-label">Xuất Excel gốc</span>
                 </a>
                 <a href="{{ route('admin.restaurants.index') }}" class="nav-link {{ request()->routeIs('admin.restaurants.*') ? 'active' : '' }}" title="Danh mục nhà hàng">
                     <i class="bi bi-shop"></i><span class="nav-label">Nhà hàng</span>

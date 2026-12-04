@@ -18,6 +18,9 @@
                     <a href="{{ route('roster.index', ['period' => $period->id]) }}" class="btn btn-primary btn-sm">
                         <i class="bi bi-table me-1"></i>Xem lịch ca
                     </a>
+                    <a href="{{ route('exports.index', ['period' => $period->id]) }}" class="btn btn-success btn-sm">
+                        <i class="bi bi-file-earmark-arrow-down me-1"></i>Xuất Excel gốc
+                    </a>
                     @if($period->status === 'open')
                         <form method="POST" action="{{ route('periods.lock', $period) }}">
                             @csrf

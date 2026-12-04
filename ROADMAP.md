@@ -11,8 +11,8 @@ Tuân thủ chặt chẽ lộ trình 7 giai đoạn trong `PLAN.md`. Mỗi giai 
 | **Giai đoạn 0** | `v0.0.1-phase0` | Chốt yêu cầu, thiết kế, kiểm tra hạ tầng & POC Excel | ~1 tuần | **Hoàn thành** |
 | **Giai đoạn 1** | `v0.1.0` | Nền tảng, xác thực, phân quyền, danh mục, Upload Excel & Lịch ca | ~2–3 tuần | **Hoàn thành** |
 | **Giai đoạn 2** | `v0.2.0` | Giải trình ca làm việc, chọn nhiều ô, ảnh bằng chứng & hạn giải trình | ~2–3 tuần | **Hoàn thành** |
-| **Giai đoạn 3** | `v0.3.0` | Xét duyệt nhiều vòng, sửa trực tiếp, thông báo Email/In-App & Audit Log | ~2 tuần | **Hoàn thành — Sẵn sàng chạy thử `localhost:6600` & bàn giao `releases/v0.3.0/`** |
-| **Giai đoạn 4** | `v0.4.0` | Báo cáo, thống kê, Dashboard HR & Xuất Excel giữ nguyên định dạng gốc | ~2 tuần | Chưa bắt đầu |
+| **Giai đoạn 3** | `v0.3.0` | Xét duyệt nhiều vòng, sửa trực tiếp, thông báo Email/In-App & Audit Log | ~2 tuần | **Hoàn thành** |
+| **Giai đoạn 4** | `v0.4.0` | Báo cáo, thống kê, Dashboard HR & Xuất Excel giữ nguyên định dạng gốc | ~2 tuần | **Hoàn thành — Sẵn sàng chạy thử `localhost:6600` & bàn giao `releases/v0.4.0/`** |
 | **Giai đoạn 5** | `v0.5.0` → `v1.0.0` | Hoàn thiện PWA, tối ưu hiệu năng, bảo mật, sao lưu & Thí điểm Go-live | ~1–2 tuần | Chưa bắt đầu |
 | **Giai đoạn 6** | `v1.1.0+` | Mở rộng sau Go-live (cảnh báo sai lệch tự động, Web Push/Zalo, tích hợp) | Liên tục | Kế hoạch tương lai |
 

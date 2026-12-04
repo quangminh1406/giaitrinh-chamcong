@@ -4,6 +4,32 @@ Mọi thay đổi đáng chú ý của dự án được ghi nhận tại đây 
 
 ---
 
+## [v0.4.0] - 2026-12-05 (Giai đoạn 4: Báo cáo, Thống kê, Dashboard tiến độ HR & Xuất Excel giữ nguyên định dạng gốc)
+
+### Chức năng mới
+- **Module M9 — Báo cáo & Thống kê đa chiều (`ReportService`, `ReportController`):**
+  - Trang Báo cáo (`/reports`) cho Admin/HR (toàn hệ thống) và Nhà hàng (chỉ phạm vi được phân quyền, chặn IDOR `403` khi đổi `restaurant` trên URL).
+  - Bộ lọc đầy đủ theo: kỳ dữ liệu, nhà hàng, khoảng ngày (`date_from → date_to`), loại ca (gốc/mới), trạng thái/nguồn điều chỉnh (`approved`, `hr_direct`, `pending`, `rejected`, `expired`), người gửi/duyệt, và tìm nhân viên.
+  - 6 thẻ KPI tổng quan: Tổng ca lệch/sửa, Đã duyệt (+ tỷ lệ %), HR sửa trực tiếp, Đang chờ duyệt, Bị từ chối (+ tỷ lệ %), Quá hạn.
+  - **Xuất báo cáo dạng bảng `.xlsx`** (`/reports/export`) định dạng gọn đẹp, cố định dòng tiêu đề, tự co giãn cột, tuân thủ phạm vi quyền user.
+  - **Dashboard HR nâng cấp:** bảng **Tiến độ theo từng nhà hàng** (số ô chờ duyệt / từ chối / đã duyệt / HR trực tiếp, thanh % tiến độ xử lý, tự động gắn nhãn đỏ **Trễ hạn** cho nhà hàng quá hạn còn tồn đọng).
+- **Module M10 — Xuất Excel giữ nguyên định dạng gốc (`ExcelXmlPatcher`, `ExportExcelService`, `ExportController`):**
+  - Tích hợp trọn vẹn bộ vá XML trực tiếp (`ZipArchive` + `DOMDocument`) vào Laravel tại `/exports` & `POST /periods/{period}/export-excel`.
+  - Copy byte-for-byte file gốc trong `storage/app/private/excel_originals/` (không bao giờ ghi đè file gốc), vá đúng ô theo `(src_row, src_col)`:
+    - Đã duyệt giải trình: đổi giá trị + tô **vàng nhạt (`#FFF3CD`)** + ghi chú ô.
+    - HR sửa trực tiếp: đổi giá trị + tô **xanh dương nhạt (`#CFE2FF`)** + ghi chú ô.
+    - Tùy chọn ô đang chờ duyệt: **giữ nguyên ca gốc** + tô **cam nhạt (`#FFE5D0`)** + ghi chú ô.
+  - Bảo toàn tuyệt đối Form Control (`ObjectType="Button"` trong `vmlDrawing1.vml`), Power Query (`connections.xml`), `customXml`, `ctrlProps`, `calcChain`, merge cells và freeze pane gốc; tự động kiểm chứng XML well-formed sau khi đóng gói ZIP.
+  - Hỗ trợ phạm vi **toàn kỳ** hoặc **1 nhà hàng**, **cảnh báo xuất sớm** tự đánh dấu `_BAN_TAM` (`is_provisional=1`) khi còn ô chờ duyệt, **chế độ dự phòng** (tắt sửa VML + tùy chọn thêm sheet phụ `"Lịch sử điều chỉnh"`), lưu lịch sử xuất (`export_logs`) và tải xuống bảo mật (`/exports/{id}/download`).
+
+### Database migration mới
+- `2026_12_05_000001_create_export_logs_table.php` (`export_logs`).
+
+### Kết quả kiểm thử
+- PHPUnit toàn hệ thống: **26/26 PASS (1.141 assertions, 0 FAIL, 8.14s)** — bao gồm kiểm thử Round-Trip Nhập → Giải trình → Duyệt → HR sửa trực tiếp → Xuất Excel so sánh từng ô & SHA-256 từng thành phần OOXML.
+
+---
+
 ## [v0.3.0] - 2026-12-04 (Giai đoạn 3: Xét duyệt nhiều vòng, Sửa trực tiếp HR, Thông báo Email/In-App, Nhắc hạn & Cấu hình hệ thống)
 
 ### Chức năng mới

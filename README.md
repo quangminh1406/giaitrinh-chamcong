@@ -4,7 +4,7 @@ Hệ thống web nội bộ giúp **bộ phận Nhân sự (HR)** và **các nh�
 
 - **Phong cách tham chiếu:** IC Checklist (giao diện rõ ràng, thao tác nhanh ≤ 3 chạm, tối ưu PC / iPad / Mobile).
 - **Hạ tầng triển khai thực tế:** Máy chủ **Windows Server 2016 + XAMPP** (chạy độc lập tại `C:\xampp\htdocs\giaitrinh-chamcong\`, không ảnh hưởng `iccheck`).
-- **Trạng thái hiện tại:** Hoàn thành **Giai đoạn 3 (`v0.3.0`)** — Toàn bộ nền tảng GĐ 1–2 + Hàng đợi xét duyệt HR (FIFO, Đồng ý / Từ chối bắt buộc lý do, Duyệt & Từ chối hàng loạt, Ghi chú nội bộ HR, HR sửa trực tiếp bắt buộc lý do), Thông báo Email (tức thì & gửi gộp Digest) + Trong ứng dụng (chuông đếm chưa đọc) theo tùy chọn từng user, Scheduler nhắc hạn tự động (2 ngày / 1 ngày) & tự động đóng hạn, Cấu hình hệ thống M12, và bộ đóng gói `releases/v0.3.0/`.
+- **Trạng thái hiện tại:** Hoàn thành **Giai đoạn 4 (`v0.4.0`)** — Toàn bộ nền tảng GĐ 1–3 + Báo cáo & Thống kê đa chiều (`/reports`, xuất bảng `.xlsx`, chống IDOR theo nhà hàng), Dashboard HR tiến độ & trễ hạn theo từng nhà hàng, Xuất Excel giữ nguyên định dạng gốc (`/exports` tích hợp `ExcelXmlPatcher` vá XML trực tiếp: tô màu vàng/xanh/cam, comment hợp nhất VML bảo toàn Form Control/Power Query, chế độ dự phòng sheet `Lịch sử điều chỉnh`, cảnh báo bản tạm, kiểm chứng tự động Nhập–Xuất), và bộ đóng gói `releases/v0.4.0/`.
 
 ---
 
