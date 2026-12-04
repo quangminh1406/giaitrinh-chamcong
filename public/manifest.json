@@ -1,10 +1,41 @@
 {
+  "id": "/dashboard",
   "name": "Quản lý và Giải trình Ca làm việc",
   "short_name": "Giải trình Ca",
   "start_url": "/dashboard",
+  "scope": "/",
   "display": "standalone",
+  "orientation": "any",
   "background_color": "#f4f6f9",
   "theme_color": "#0f172a",
   "lang": "vi",
-  "description": "Hệ thống quản lý dữ liệu vân tay và giải trình ca làm việc cho HR và Nhà hàng"
+  "description": "Hệ thống quản lý dữ liệu vân tay và giải trình ca làm việc cho HR và Nhà hàng",
+  "icons": [
+    {
+      "src": "/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Lịch ca làm việc",
+      "short_name": "Lịch ca",
+      "url": "/roster",
+      "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "Giải trình của tôi",
+      "short_name": "Giải trình",
+      "url": "/my-explanations",
+      "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    }
+  ]
 }

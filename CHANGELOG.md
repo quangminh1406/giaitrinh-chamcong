@@ -4,6 +4,53 @@ Mọi thay đổi đáng chú ý của dự án được ghi nhận tại đây 
 
 ---
 
+## [v1.0.0] - 2026-12-05 (Giai đoạn 5: Hoàn thiện PWA, Bảo mật toàn diện, Tối ưu hiệu năng, Giám sát, Sao lưu/Khôi phục & Sẵn sàng Go-live)
+
+### Chức năng & Cải tiến mới
+- **Hoàn thiện PWA (Progressive Web App):**
+  - Sinh bộ biểu tượng PNG chuẩn nội bộ (`public/icons/icon-192.png`, `icon-512.png`, `apple-touch-icon.png`), nâng cấp `public/manifest.json` kèm phím tắt nhanh (`Lịch ca`, `Giải trình`).
+  - Triển khai Service Worker (`public/sw.js`): cache tài nguyên tĩnh cục bộ (`/vendor/`, `/css/`, `/js/`, `/icons/`), **tuyệt đối không cache** endpoint nhạy cảm (`/evidence`, `/exports`, `/livewire`, `/reports/export`), fallback về trang `public/offline.html` khi mất mạng di động.
+  - Bổ sung `public/js/pwa-init.js`, nút **Cài ứng dụng** (`beforeinstallprompt`) và thanh cảnh báo mất mạng trực quan (nhắc nháp giải trình vẫn được lưu trên thiết bị).
+- **Tăng cường Bảo mật toàn diện:**
+  - Middleware `SecurityHeaders` áp dụng đồng bộ cả local lẫn Apache/XAMPP: `X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy` (chỉ cho phép `camera=(self)`), `Content-Security-Policy`, `Strict-Transport-Security` (khi chạy HTTPS) và `Cache-Control: no-store` cho trang HTML đã đăng nhập.
+  - Middleware `EnforceSessionIdleTimeout`: tự động đăng xuất khi không hoạt động vượt ngưỡng cấu hình (`session_idle_minutes`, mặc định 60 phút, chỉnh được tại `/admin/settings`) và ghi nhận `AuditLog` (`auth.idle_logout`).
+  - Chặn truy cập thư mục `backups/` trong `.htaccess` gốc và loại trừ khỏi Git trong `.gitignore`.
+- **Tối ưu Hiệu năng & Lưu trữ:**
+  - Migration `2026_12_05_000002_add_performance_indexes.php`: thêm 7 composite index cho `shift_records`, `explanations`, `audit_logs`, `export_logs`.
+  - Bổ sung cache thông minh cho `Setting::allCached()` và `ShiftCode::activeCached()` (tự động xóa cache ngay khi có cập nhật).
+- **Giám sát hệ thống, Dọn dẹp định kỳ & Sao lưu/Khôi phục:**
+  - Trang **Giám sát sức khỏe hệ thống** (`/admin/system-health`, chỉ Admin): hiển thị PHP/Laravel/DB, dung lượng ổ đĩa, dung lượng kho tệp riêng (`excel_originals`, `excel_exports`, `evidence`, `logs`), checklist bảo mật & PWA, hàng đợi `jobs`/`failed_jobs` (có nút **Chạy lại** / **Xóa** job lỗi), nút xóa cache, quét/dọn dẹp lưu trữ và lịch sử sao lưu.
+  - Lệnh `php artisan shift:cleanup-storage` (`--dry-run`, `--prune-evidence`) chạy tự động hằng tuần qua Scheduler — dọn batch lỗi bỏ dở > 7 ngày & file xuất cũ, **tuyệt đối không xóa file Excel gốc đã import**.
+  - Bộ script Windows Server 2016 + XAMPP độc lập hoàn toàn với IC Checklist & eContract:
+    - `scripts/backup-system.ps1` + `.bat`: sao lưu riêng DB `giaitrinh_chamcong` (MySQL/MariaDB hoặc SQLite) + `storage/app/private` + `.env` + `SHA256SUMS.txt`, hỗ trợ đồng bộ ngoài máy chủ (`-OffsiteDir`) và xoay vòng giữ 30 ngày.
+    - `scripts/restore-drill.ps1` + `.bat`: diễn tập kiểm chứng khôi phục trong sandbox tạm (kiểm tra SHA-256, giải nén kho tệp, kiểm tra toàn vẹn CSDL, xuất biên bản `restore-drill-report.txt`) **không ảnh hưởng hệ thống đang chạy**.
+- **Tài liệu HDSD & Go-live:**
+  - Tạo [docs/USER_GUIDE.md](file:///D:/giaitrinh-chamcong/docs/USER_GUIDE.md) (3 phần: Nhà hàng / HR / Admin-IT), [docs/PILOT_UAT_CHECKLIST.md](file:///D:/giaitrinh-chamcong/docs/PILOT_UAT_CHECKLIST.md) và gói bàn giao `releases/v1.0.0/`.
+
+### Database migration mới
+- `2026_12_05_000002_add_performance_indexes.php` (chỉ thêm index tối ưu truy vấn — không đổi cấu trúc dữ liệu).
+
+### Kết quả kiểm thử
+- PHPUnit toàn hệ thống: **34/34 PASS (1.212 assertions, 0 FAIL, 9.31s)**.
+- Diễn tập sao lưu & khôi phục trực tiếp trên Windows (`scripts\backup-system.bat` → `scripts\restore-drill.bat`): **PASS 100%** (SHA-256 3/3 khớp, giải nén 21 tệp, `SQLite PRAGMA integrity_check = ok`, 21.923 bản ghi ca).
+
+---
+
+## [v0.4.1] - 2026-12-05 (Khắc phục triệt để lỗi VML/XML khi xuất Excel giữ nguyên định dạng gốc trên file Excel thật)
+
+### Nguyên nhân & Khắc phục
+- **Khắc phục lỗi `Kiểm chứng sau xuất thất bại: XML không hợp lệ tại xl/drawings/vmlDrawing1.vml` (`ExcelXmlPatcher`):**
+  - File `.xlsx` thật của Microsoft Excel chứa Form Control (`Button 2` trong `xl/drawings/vmlDrawing1.vml`) có thẻ HTML4 không tự đóng `<br>` bên trong `<v:textbox>` (khiến ngay cả file VML gốc cũng không vượt qua kiểm chứng XML 1.0 nghiêm ngặt của `DOMDocument::loadXML()`).
+  - Bổ sung `normalizeVmlXml()` chuẩn hóa an toàn các thẻ HTML void không đóng (`<br>`, `<hr>`, `<img>`, ...) thành tự đóng chuẩn XML/XHTML (`<br/>`, `<hr/>`, ...) và chuyển HTML named entities (`&nbsp;`, ...) sang numeric entities (`&#160;`) trong khi bảo toàn nguyên vẹn Form Control gốc và tương thích 100% với Microsoft Excel.
+  - Bổ sung `normalizeInvalidVmlEntries()` xử lý cả các file `.vml` không chèn comment (khi tắt tùy chọn Comment hoặc ở sheet khác), chỉ ghi đè khi bản gốc không parse được XML và bản chuẩn hóa hợp lệ 100% — **tuyệt đối giữ nguyên cơ chế kiểm chứng XML nghiêm ngặt `verifyWellFormedZip()`** và bổ sung chi tiết dòng/cột lỗi từ `libxml`.
+  - Nâng cấp `mergeVmlXml()`: chuyển phát hiện trùng tọa độ Note sang `DOMDocument`/`DOMXPath` (`extractExistingVmlNoteCoords`) để loại bỏ nguy cơ regex khớp chéo giữa 2 khối `<x:ClientData>` khác nhau; tôn trọng block `o:idmap` (`data="3"` → `_x0000_s3075+`); tự tăng `z-index` tránh đè lên Form Control; bảo đảm đủ namespace `v`/`o`/`x` và lọc ký tự điều khiển cấm trong XML 1.0.
+
+### Kết quả kiểm thử
+- Mở kiểm chứng trực tiếp bằng **Microsoft Excel (Office 16/365)** trên file công ty thật `DLVT từ 1.11 đến hết 17.11.xlsx` (cả 3 chế độ: Có Comment, Tắt Comment, Kèm sheet `Lịch sử điều chỉnh`): mở mượt **không hiện hộp thoại sửa file**, bảo toàn `Button 2` (Form Control), `E1:U1`, `connections.xml`, màu tô 3 trạng thái và toàn bộ nội dung Comment tiếng Việt.
+- PHPUnit toàn hệ thống: **29/29 PASS (1.166 assertions, 0 FAIL)** — bổ sung 3 test hồi quy VML/XML trong `ExcelImportExportRoundTripTest`.
+
+---
+
 ## [v0.4.0] - 2026-12-05 (Giai đoạn 4: Báo cáo, Thống kê, Dashboard tiến độ HR & Xuất Excel giữ nguyên định dạng gốc)
 
 ### Chức năng mới

@@ -4,8 +4,14 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="{{ csrf_token() }}">
+    <meta name="theme-color" content="#0f172a">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Giải trình Ca">
     <title>@yield('title', 'Quản lý & Giải trình Ca làm việc')</title>
     <link rel="manifest" href="{{ asset('manifest.json') }}">
+    <link rel="apple-touch-icon" href="{{ asset('icons/apple-touch-icon.png') }}">
+    <link rel="icon" type="image/png" sizes="192x192" href="{{ asset('icons/icon-192.png') }}">
     <link rel="stylesheet" href="{{ asset('vendor/bootstrap/bootstrap.min.css') }}">
     <link rel="stylesheet" href="{{ asset('vendor/bootstrap-icons/bootstrap-icons.min.css') }}">
     <link rel="stylesheet" href="{{ asset('css/app.css') }}">
@@ -20,7 +26,7 @@
     <aside class="app-sidebar">
         <div class="brand-box">
             <i class="bi bi-calendar2-check-fill text-primary fs-5"></i>
-            <span class="brand-text">Giải trình Ca <span class="badge bg-primary ms-1" style="font-size:10px;">v0.4</span></span>
+            <span class="brand-text">Giải trình Ca <span class="badge bg-primary ms-1" style="font-size:10px;">v1.0</span></span>
         </div>
 
         <nav class="mt-2 flex-grow-1">
@@ -79,6 +85,9 @@
                 <a href="{{ route('admin.settings.index') }}" class="nav-link {{ request()->routeIs('admin.settings.*') ? 'active' : '' }}" title="Cấu hình hệ thống">
                     <i class="bi bi-sliders"></i><span class="nav-label">Cấu hình hệ thống</span>
                 </a>
+                <a href="{{ route('admin.health.index') }}" class="nav-link {{ request()->routeIs('admin.health.*') ? 'active' : '' }}" title="Giám sát hệ thống & sao lưu">
+                    <i class="bi bi-heart-pulse"></i><span class="nav-label">Giám sát hệ thống</span>
+                </a>
             @endif
 
             <div class="nav-section">Cá nhân</div>
@@ -116,6 +125,9 @@
                 <h1 class="h6 mb-0 fw-bold text-dark">@yield('page_title', 'Trang chủ')</h1>
             </div>
             <div class="d-flex align-items-center gap-2">
+                <button type="button" id="pwaInstallBtn" class="btn btn-outline-primary btn-sm d-none" title="Cài đặt lên màn hình chính">
+                    <i class="bi bi-phone me-1"></i><span class="d-none d-md-inline">Cài ứng dụng</span>
+                </button>
                 <a href="{{ route('notifications.index') }}" class="btn btn-outline-secondary btn-sm position-relative" title="Thông báo">
                     <i class="bi bi-bell"></i>
                     @if($unreadNotifCount > 0)
@@ -149,6 +161,10 @@
         </header>
 
         <main class="app-content">
+            <div id="pwaOfflineBanner" class="alert alert-warning d-none align-items-center gap-2 py-2" role="alert">
+                <i class="bi bi-wifi-off"></i>
+                <span>Đang mất kết nối mạng. Nội dung giải trình đang nhập được lưu nháp tạm trên thiết bị.</span>
+            </div>
             @if(session('success'))
                 <div class="alert alert-success alert-dismissible fade show d-flex align-items-center gap-2" role="alert">
                     <i class="bi bi-check-circle-fill"></i>
@@ -220,6 +236,7 @@
 
 <script src="{{ asset('vendor/bootstrap/bootstrap.bundle.min.js') }}"></script>
 <script src="{{ asset('js/explanation-helper.js') }}"></script>
+<script src="{{ asset('js/pwa-init.js') }}"></script>
 @livewireScripts
 </body>
 </html>

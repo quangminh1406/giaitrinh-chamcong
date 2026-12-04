@@ -23,6 +23,16 @@
                                 <label class="form-label small fw-semibold">Dung lượng tối đa / ảnh (MB)</label>
                                 <input type="number" name="max_evidence_mb" value="{{ old('max_evidence_mb', $maxEvidenceMb) }}" min="1" max="20" class="form-control" required>
                             </div>
+                            <div class="col-md-6">
+                                <label class="form-label small fw-semibold">Tự đăng xuất khi không hoạt động (phút)</label>
+                                <input type="number" name="session_idle_minutes" value="{{ old('session_idle_minutes', $sessionIdleMinutes) }}" min="5" max="480" class="form-control" required>
+                                <div class="form-text">Khuyến nghị 30–60 phút cho thiết bị dùng chung tại nhà hàng.</div>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label small fw-semibold">Thời gian lưu trữ ảnh bằng chứng (tháng)</label>
+                                <input type="number" name="evidence_retention_months" value="{{ old('evidence_retention_months', $evidenceRetentionMonths) }}" min="6" max="60" class="form-control" required>
+                                <div class="form-text">Khuyến nghị 12–24 tháng; tác vụ dọn dẹp chạy định kỳ hằng tuần.</div>
+                            </div>
                             <div class="col-12">
                                 <label class="form-label small fw-semibold">Chế độ xuất Excel mặc định</label>
                                 <select name="excel_export_mode" class="form-select">

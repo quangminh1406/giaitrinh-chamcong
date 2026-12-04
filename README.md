@@ -4,7 +4,7 @@ Hệ thống web nội bộ giúp **bộ phận Nhân sự (HR)** và **các nh�
 
 - **Phong cách tham chiếu:** IC Checklist (giao diện rõ ràng, thao tác nhanh ≤ 3 chạm, tối ưu PC / iPad / Mobile).
 - **Hạ tầng triển khai thực tế:** Máy chủ **Windows Server 2016 + XAMPP** (chạy độc lập tại `C:\xampp\htdocs\giaitrinh-chamcong\`, không ảnh hưởng `iccheck`).
-- **Trạng thái hiện tại:** Hoàn thành **Giai đoạn 4 (`v0.4.0`)** — Toàn bộ nền tảng GĐ 1–3 + Báo cáo & Thống kê đa chiều (`/reports`, xuất bảng `.xlsx`, chống IDOR theo nhà hàng), Dashboard HR tiến độ & trễ hạn theo từng nhà hàng, Xuất Excel giữ nguyên định dạng gốc (`/exports` tích hợp `ExcelXmlPatcher` vá XML trực tiếp: tô màu vàng/xanh/cam, comment hợp nhất VML bảo toàn Form Control/Power Query, chế độ dự phòng sheet `Lịch sử điều chỉnh`, cảnh báo bản tạm, kiểm chứng tự động Nhập–Xuất), và bộ đóng gói `releases/v0.4.0/`.
+- **Trạng thái hiện tại:** Hoàn thành **Giai đoạn 5 — Bản Go-live chính thức (`v1.0.0`)** — Trọn vẹn GĐ 1–4 + Hoàn thiện **PWA đầy đủ** (`manifest.json`, icon PNG 192/512/iOS, Service Worker `sw.js`, trang `offline.html`, nút cài ứng dụng & cảnh báo mất mạng), **Bảo mật nâng cao** (`SecurityHeaders` CSP/XFO/HSTS/no-store, tự đăng xuất khi không hoạt động `EnforceSessionIdleTimeout`), **Tối ưu hiệu năng** (7 composite index DB, cache `Setting` & `ShiftCode` tự động xóa khi cập nhật), **Giám sát hệ thống** (`/admin/system-health`, quản lý `failed_jobs`, dọn dẹp định kỳ `shift:cleanup-storage`), **Sao lưu & Diễn tập khôi phục tự động** (`scripts/backup-system.bat` & `scripts/restore-drill.bat`), **Tài liệu HDSD & Checklist thí điểm Go-live**, và bộ đóng gói `releases/v1.0.0/`.
 
 ---
 
@@ -38,6 +38,8 @@ Hệ thống web nội bộ giúp **bộ phận Nhân sự (HR)** và **các nh�
 | [docs/DECISIONS.md](file:///D:/giaitrinh-chamcong/docs/DECISIONS.md) | Các quyết định kiến trúc & điểm điều chỉnh so với `PLAN.md` để tương thích Windows Server 2016 + XAMPP |
 | [docs/KNOWN_ISSUES.md](file:///D:/giaitrinh-chamcong/docs/KNOWN_ISSUES.md) | Các vấn đề, rủi ro kỹ thuật và hạng mục cần kiểm chứng tiếp |
 | [docs/WIREFRAMES.md](file:///D:/giaitrinh-chamcong/docs/WIREFRAMES.md) | Wireframe các màn hình chính (PC / iPad / Mobile, Side Sheet / Bottom Sheet) |
+| [docs/USER_GUIDE.md](file:///D:/giaitrinh-chamcong/docs/USER_GUIDE.md) | Hướng dẫn sử dụng chi tiết cho Quản lý Nhà hàng, Nhân sự (HR) và Quản trị (Admin/IT) |
+| [docs/PILOT_UAT_CHECKLIST.md](file:///D:/giaitrinh-chamcong/docs/PILOT_UAT_CHECKLIST.md) | Kế hoạch thí điểm 2–3 nhà hàng & Checklist 9 tiêu chí nghiệm thu Go-live |
 
 ---
 

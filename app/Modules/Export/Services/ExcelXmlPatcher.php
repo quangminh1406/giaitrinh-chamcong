@@ -183,6 +183,9 @@ class ExcelXmlPatcher
             if ($ssDom !== null) {
                 $zip->addFromString('xl/sharedStrings.xml', (string) $ssDom->saveXML());
             }
+
+            // Chuan hoa an toan cac file VML cu cua Excel chua the HTML khong dong (vd <br>) ke ca khi tat comment
+            $this->normalizeInvalidVmlEntries($zip);
         } finally {
             $zip->close();
         }
@@ -216,7 +219,14 @@ class ExcelXmlPatcher
                     libxml_use_internal_errors(true);
                     libxml_clear_errors();
                     if ($content === false || !$dom->loadXML($content)) {
-                        throw new RuntimeException("Kiểm chứng sau xuất thất bại: XML không hợp lệ tại {$name}.");
+                        $errors = libxml_get_errors();
+                        $detail = '';
+                        if (!empty($errors)) {
+                            $first = $errors[0];
+                            $detail = sprintf(' (Dòng %d, cột %d: %s)', $first->line, $first->column, trim($first->message));
+                        }
+                        libxml_clear_errors();
+                        throw new RuntimeException("Kiểm chứng sau xuất thất bại: XML không hợp lệ tại {$name}{$detail}.");
                     }
                 }
             }
@@ -380,6 +390,8 @@ class ExcelXmlPatcher
 
     private function setCellStringValue(DOMDocument $sheetDom, DOMXPath $sheetXp, DOMElement $cellNode, string $value, ?DOMDocument $ssDom): void
     {
+        $value = $this->sanitizeXmlText($value);
+
         foreach (['s:v', 's:is'] as $tag) {
             foreach (iterator_to_array($sheetXp->query($tag, $cellNode)) as $child) {
                 $cellNode->removeChild($child);
@@ -639,7 +651,7 @@ class ExcelXmlPatcher
 
             $tEl = $dom->createElementNS(self::NS_MAIN, 't');
             $tEl->setAttribute('xml:space', 'preserve');
-            $tEl->appendChild($dom->createTextNode($c['text']));
+            $tEl->appendChild($dom->createTextNode($this->sanitizeXmlText((string) $c['text'])));
 
             $rEl->appendChild($rPrEl);
             $rEl->appendChild($tEl);
@@ -666,16 +678,45 @@ class ExcelXmlPatcher
                 . $noteShapeType
                 . '</xml>';
         } else {
-            $body = $existingVml;
-            if (!str_contains($body, 'id="_x0000_t202"')) {
-                $body = (string) preg_replace('/<\/xml>\s*$/i', $noteShapeType . '</xml>', $body, 1);
+            // Chuan hoa legacy HTML trong VML cua Microsoft Excel (vd <br>, &nbsp;) de dam bao XML hop le
+            $body = $this->ensureVmlRootNamespaces($this->normalizeVmlXml($existingVml));
+
+            // Xu ly truong hop hiem the <xml .../> tu dong
+            if (preg_match('/^(\s*(?:<\?xml[^>]*\?>\s*)?<xml\b[^>]*?)\/\s*>\s*$/is', $body, $m)) {
+                $body = $m[1] . '></xml>';
+            }
+
+            if (!preg_match('/\bid\s*=\s*["\']_x0000_t202["\']/i', $body)) {
+                if (preg_match('/<v:shape\b/i', $body)) {
+                    $body = (string) preg_replace('/(?=<v:shape\b)/i', $noteShapeType, $body, 1);
+                } else {
+                    $body = (string) preg_replace('/<\/xml>\s*$/i', $noteShapeType . '</xml>', $body, 1);
+                }
             }
         }
 
+        // Xac dinh danh sach o da co Note bang DOM/XPath (tranh regex khop nham giua 2 ClientData khac nhau)
+        $existingNoteCoords = $this->extractExistingVmlNoteCoords($body);
+
+        // Khoi tao maxSpid ton trong ca o:idmap (vd data="3" -> 3072) va cac shape hien co (_x0000_s3074)
         $maxSpid = 1024;
-        if (preg_match_all('/_x0000_s(\d+)/', $body, $matches)) {
+        if (preg_match('/<o:idmap\b[^>]*\bdata\s*=\s*["\']([^"\']+)["\']/i', $body, $idmapMatch)) {
+            $blocks = array_filter(array_map('intval', preg_split('/\s*,\s*/', trim($idmapMatch[1])) ?: []));
+            if (!empty($blocks)) {
+                $maxSpid = max($maxSpid, max($blocks) * 1024);
+            }
+        }
+        if (preg_match_all('/_x0000_s(\d+)/i', $body, $matches)) {
             foreach ($matches[1] as $num) {
                 $maxSpid = max($maxSpid, (int) $num);
+            }
+        }
+
+        // Tranh trung z-index voi cac Form Control/Shape hien co
+        $maxZIndex = 0;
+        if (preg_match_all('/\bz-index\s*:\s*(\d+)/i', $body, $zMatches)) {
+            foreach ($zMatches[1] as $z) {
+                $maxZIndex = max($maxZIndex, (int) $z);
             }
         }
 
@@ -687,12 +728,14 @@ class ExcelXmlPatcher
             $col0 = self::colLettersToIndex($m[1]) - 1;
             $row0 = (int) $m[2] - 1;
 
-            $notePattern = '/<x:ClientData[^>]*ObjectType="Note"[^>]*>.*?<x:Row>' . $row0 . '<\/x:Row>.*?<x:Column>' . $col0 . '<\/x:Column>/s';
-            if (preg_match($notePattern, $body)) {
+            $coordKey = "{$row0}:{$col0}";
+            if (isset($existingNoteCoords[$coordKey])) {
                 continue;
             }
+            $existingNoteCoords[$coordKey] = true;
 
             $maxSpid++;
+            $maxZIndex++;
             $shapeId = "_x0000_s{$maxSpid}";
             $anchorColStart = $col0 + 1;
             $anchorColEnd = $col0 + 4;
@@ -700,7 +743,7 @@ class ExcelXmlPatcher
             $anchorRowEnd = $row0 + 4;
 
             $shapesXml .= '<v:shape id="' . $shapeId . '" type="#_x0000_t202"'
-                . ' style="position:absolute;margin-left:59.25pt;margin-top:1.5pt;width:200pt;height:90pt;z-index:1;visibility:hidden"'
+                . ' style="position:absolute;margin-left:59.25pt;margin-top:1.5pt;width:200pt;height:90pt;z-index:' . $maxZIndex . ';visibility:hidden"'
                 . ' fillcolor="#ffffe1" o:insetmode="auto">'
                 . '<v:fill color2="#ffffe1"/>'
                 . '<v:shadow on="t" color="black" obscured="t"/>'
@@ -715,7 +758,198 @@ class ExcelXmlPatcher
                 . '</x:ClientData></v:shape>';
         }
 
-        return (string) preg_replace('/<\/xml>\s*$/i', $shapesXml . '</xml>', $body, 1);
+        if ($shapesXml === '') {
+            return $body;
+        }
+
+        $merged = (string) preg_replace('/<\/xml>\s*$/i', $shapesXml . '</xml>', $body, 1);
+
+        // Kiem chung ngay sau hop nhat VML
+        $checkDom = new DOMDocument();
+        libxml_use_internal_errors(true);
+        libxml_clear_errors();
+        if (!$checkDom->loadXML($merged)) {
+            $errors = libxml_get_errors();
+            $detail = !empty($errors) ? sprintf(' (Dòng %d: %s)', $errors[0]->line, trim($errors[0]->message)) : '';
+            libxml_clear_errors();
+            throw new RuntimeException("Không thể hợp nhất VML Drawing thành XML hợp lệ{$detail}.");
+        }
+
+        return $merged;
+    }
+
+    /**
+     * Chuan hoa cac dac thu HTML4-trong-VML ma Microsoft Excel tu sinh ra trong vmlDrawing*.vml
+     * (pho bien nhat la the void khong dong nhu <br>, <hr>, <img> trong <v:textbox> cua Form Control/Button
+     * va cac thuc the HTML nhu &nbsp;) thanh XML 1.0 hop le ma Excel van doc binh thuong.
+     */
+    private function normalizeVmlXml(string $vml): string
+    {
+        // Bo BOM UTF-8 neu co va cac ky tu dieu khien cam trong XML 1.0
+        $vml = preg_replace('/^\xEF\xBB\xBF/', '', $vml) ?? $vml;
+        $vml = $this->sanitizeXmlText($vml);
+
+        // 1. Gop cap the void rong (vd <br></br>) thanh <br/>
+        $vml = (string) preg_replace(
+            '/<(br|hr|img|meta|link|input)((?:\s+(?:[^>"\']|"[^"]*"|\'[^\']*\')*?)?)\s*>\s*<\/\1\s*>/i',
+            '<$1$2/>',
+            $vml
+        );
+
+        // 2. Tu dong cac the void HTML chua dong (vd <br>, <br style="...">, <hr>, <img ...>)
+        // Lookahead (?=\s|>) bao dam KHONG bao gio khop nham <v:imagedata>, <branding>, ...
+        $vml = (string) preg_replace_callback(
+            '/<(br|hr|img|meta|link|input)(?=\s|>)((?:[^>"\']|"[^"]*"|\'[^\']*\')*?)>/i',
+            static function (array $m): string {
+                if (preg_match('/\/\s*$/', $m[2])) {
+                    return $m[0];
+                }
+
+                return '<' . $m[1] . $m[2] . '/>';
+            },
+            $vml
+        );
+
+        // 3. Chuyen HTML named entities khong co trong XML 1.0 (vd &nbsp;, &copy;) thanh numeric entities
+        $vml = (string) preg_replace_callback(
+            '/&([a-zA-Z][a-zA-Z0-9]+);/',
+            static function (array $m): string {
+                $name = $m[1];
+                if (in_array($name, ['amp', 'lt', 'gt', 'quot', 'apos'], true)) {
+                    return $m[0];
+                }
+                $decoded = html_entity_decode($m[0], ENT_HTML5 | ENT_QUOTES, 'UTF-8');
+                if ($decoded === $m[0] || $decoded === '') {
+                    return $m[0];
+                }
+                $out = '';
+                $len = mb_strlen($decoded, 'UTF-8');
+                for ($i = 0; $i < $len; $i++) {
+                    $ch = mb_substr($decoded, $i, 1, 'UTF-8');
+                    $out .= '&#' . mb_ord($ch, 'UTF-8') . ';';
+                }
+
+                return $out;
+            },
+            $vml
+        );
+
+        return $vml;
+    }
+
+    /**
+     * Bao dam the goc <xml ...> khai bao du 3 namespace v/o/x khi chen shape Note moi.
+     */
+    private function ensureVmlRootNamespaces(string $vml): string
+    {
+        return (string) preg_replace_callback(
+            '/<xml\b([^>]*)>/i',
+            static function (array $m): string {
+                $attrs = $m[1];
+                $isSelfClosing = (bool) preg_match('/\/\s*$/', $attrs);
+                if ($isSelfClosing) {
+                    $attrs = (string) preg_replace('/\/\s*$/', '', $attrs);
+                }
+
+                $required = [
+                    'xmlns:v' => 'urn:schemas-microsoft-com:vml',
+                    'xmlns:o' => 'urn:schemas-microsoft-com:office:office',
+                    'xmlns:x' => 'urn:schemas-microsoft-com:office:excel',
+                ];
+                foreach ($required as $attrName => $uri) {
+                    if (!preg_match('/\b' . preg_quote($attrName, '/') . '\s*=/i', $attrs)) {
+                        $attrs .= ' ' . $attrName . '="' . $uri . '"';
+                    }
+                }
+
+                return '<xml' . $attrs . ($isSelfClosing ? '/>' : '>');
+            },
+            $vml,
+            1
+        );
+    }
+
+    /**
+     * Doc toa do (row0:col0) cua cac ghi chu Note da ton tai trong VML bang DOM/XPath
+     * de tranh xung dot va tranh loi regex khop cheo giua nhieu ClientData.
+     *
+     * @return array<string, bool>
+     */
+    private function extractExistingVmlNoteCoords(string $vml): array
+    {
+        $coords = [];
+        $dom = new DOMDocument();
+        libxml_use_internal_errors(true);
+        libxml_clear_errors();
+        if (!$dom->loadXML($vml)) {
+            libxml_clear_errors();
+
+            return $coords;
+        }
+
+        $xp = new DOMXPath($dom);
+        $xp->registerNamespace('x', 'urn:schemas-microsoft-com:office:excel');
+        $clientDatas = $xp->query("//x:ClientData[@ObjectType='Note']");
+        if ($clientDatas === false) {
+            return $coords;
+        }
+
+        foreach ($clientDatas as $cd) {
+            $rowNode = $xp->query('x:Row', $cd)->item(0);
+            $colNode = $xp->query('x:Column', $cd)->item(0);
+            if ($rowNode !== null && $colNode !== null) {
+                $r = trim($rowNode->textContent);
+                $c = trim($colNode->textContent);
+                if ($r !== '' && $c !== '') {
+                    $coords["{$r}:{$c}"] = true;
+                }
+            }
+        }
+
+        return $coords;
+    }
+
+    /**
+     * Chuan hoa cac file .vml hien huu trong ZIP neu chung dang chua cu phap HTML4-trong-VML
+     * cua Microsoft Excel (vd <br> trong nut bam Form Control) gay loi DOMDocument::loadXML().
+     * Chi ghi de khi ban goc khong parse duoc XML NHUNG ban chuan hoa parse thanh cong 100%;
+     * giu nguyen byte-for-byte cac file .vml da hop le va KHONG bo qua loi XML that su.
+     */
+    private function normalizeInvalidVmlEntries(ZipArchive $zip): void
+    {
+        $vmlNames = [];
+        for ($i = 0; $i < $zip->numFiles; $i++) {
+            $name = $zip->getNameIndex($i);
+            if (is_string($name) && preg_match('/\.vml$/i', $name)) {
+                $vmlNames[] = $name;
+            }
+        }
+
+        foreach ($vmlNames as $name) {
+            $content = $zip->getFromName($name);
+            if ($content === false) {
+                continue;
+            }
+
+            $dom = new DOMDocument();
+            libxml_use_internal_errors(true);
+            libxml_clear_errors();
+            if ($dom->loadXML($content)) {
+                continue;
+            }
+
+            $normalized = $this->normalizeVmlXml($content);
+            libxml_clear_errors();
+            if ($normalized !== $content && $dom->loadXML($normalized)) {
+                $zip->addFromString($name, $normalized);
+            }
+            libxml_clear_errors();
+        }
+    }
+
+    private function sanitizeXmlText(string $text): string
+    {
+        return (string) preg_replace('/[\x00-\x08\x0B\x0C\x0E-\x1F]/', '', $text);
     }
 
     private function removeCalcChainCleanly(ZipArchive $zip, DOMDocument $ctDom): void
@@ -825,7 +1059,7 @@ class ExcelXmlPatcher
         $cells = '';
         foreach ($values as $idx => $val) {
             $col = self::indexToColLetters($idx + 1);
-            $escaped = htmlspecialchars($val, ENT_XML1 | ENT_QUOTES, 'UTF-8');
+            $escaped = htmlspecialchars($this->sanitizeXmlText((string) $val), ENT_XML1 | ENT_QUOTES, 'UTF-8');
             $cells .= "<c r=\"{$col}{$rowNum}\" t=\"inlineStr\"><is><t>{$escaped}</t></is></c>";
         }
 

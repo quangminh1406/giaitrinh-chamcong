@@ -1,9 +1,11 @@
 <?php
 
+use App\Http\Middleware\EnforceSessionIdleTimeout;
 use App\Http\Middleware\EnsureActiveUser;
 use App\Http\Middleware\EnsurePasswordChanged;
 use App\Http\Middleware\EnsureRole;
 use App\Http\Middleware\EnsureTwoFactorAuthenticated;
+use App\Http\Middleware\SecurityHeaders;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -15,11 +17,16 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        $middleware->web(append: [
+            SecurityHeaders::class,
+        ]);
+
         $middleware->alias([
             'role' => EnsureRole::class,
             'active' => EnsureActiveUser::class,
             'password.changed' => EnsurePasswordChanged::class,
             '2fa' => EnsureTwoFactorAuthenticated::class,
+            'idle.timeout' => EnforceSessionIdleTimeout::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

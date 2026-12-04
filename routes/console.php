@@ -10,3 +10,6 @@ Schedule::command('shift:send-deadline-reminders')->hourly()->withoutOverlapping
 
 // 3. Moi gio: gui gop email digest cho user da bat che do gui gop
 Schedule::command('shift:send-email-digests')->hourly()->withoutOverlapping();
+
+// 4. Hang tuan (Chu Nhat 02:30): don dep batch bo do va file xuat cu qua han
+Schedule::command('shift:cleanup-storage')->weeklyOn(0, '02:30')->withoutOverlapping();

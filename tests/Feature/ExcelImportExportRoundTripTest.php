@@ -173,6 +173,178 @@ class ExcelImportExportRoundTripTest extends TestCase
         $this->assertStringContainsString('Lịch sử điều chỉnh', $fbMap['xl/workbook.xml']);
     }
 
+    public function test_export_handles_real_excel_vml_with_unclosed_html_tags_and_entities(): void
+    {
+        $fixturePath = base_path('poc/excel-patch/input/sample_DLVT_realistic.xlsx');
+        $tmpDir = storage_path('framework/testing/vml_regression_' . uniqid());
+        mkdir($tmpDir, 0775, true);
+
+        $srcCopy = $tmpDir . '/real_excel_vml.xlsx';
+        copy($fixturePath, $srcCopy);
+
+        // Tai hien dung cau truc vmlDrawing1.vml thuc te do Microsoft Excel sinh ra (co the <br>, <hr>, &nbsp; trong Button)
+        $excelRealVml = <<<'VML'
+<xml xmlns:v="urn:schemas-microsoft-com:vml"
+ xmlns:o="urn:schemas-microsoft-com:office:office"
+ xmlns:x="urn:schemas-microsoft-com:office:excel">
+ <o:shapelayout v:ext="edit">
+  <o:idmap v:ext="edit" data="3"/>
+ </o:shapelayout><v:shapetype id="_x0000_t201" coordsize="21600,21600" o:spt="201"
+  path="m,l,21600r21600,l21600,xe">
+  <v:stroke joinstyle="miter"/>
+  <v:path shadowok="f" o:extrusionok="f" strokeok="f" fillok="f" o:connecttype="rect"/>
+  <o:lock v:ext="edit" shapetype="t"/>
+ </v:shapetype><v:shape id="_x0000_s3074" type="#_x0000_t201" style='position:absolute;
+  margin-left:0;margin-top:15556pt;width:1pt;height:56pt;z-index:1;
+  mso-wrap-style:tight' fillcolor="buttonFace [67]" strokecolor="windowText [64]"
+  o:insetmode="auto">
+  <v:fill color2="buttonFace [67]" o:detectmouseclick="t"/>
+  <o:lock v:ext="edit" rotation="t"/>
+  <v:textbox style='mso-direction-alt:auto' o:singleclick="f">
+   <div style='text-align:center'><font face="Calibri" size="220"
+   color="#000000">B5: Xuat<br>
+      </font><font face="Calibri" size="220" color="#000000">Bang Cong&nbsp;2</font><hr></div>
+  </v:textbox>
+  <x:ClientData ObjectType="Button">
+   <x:Anchor>0, 0, 1071, 9, 0, 2, 1075, 5</x:Anchor>
+   <x:PrintObject>False</x:PrintObject>
+   <x:AutoFill>False</x:AutoFill>
+   <x:TextHAlign>Center</x:TextHAlign>
+   <x:TextVAlign>Center</x:TextVAlign>
+  </x:ClientData>
+ </v:shape></xml>
+VML;
+
+        $zip = new ZipArchive();
+        $this->assertTrue($zip->open($srcCopy) === true);
+        $zip->addFromString('xl/drawings/vmlDrawing1.vml', $excelRealVml);
+        $zip->close();
+
+        $patcher = app(ExcelXmlPatcher::class);
+        $patches = [
+            [
+                'cell' => 'E3', 'old_value' => 'P10', 'new_value' => 'P6',
+                'highlight' => ExcelXmlPatcher::HIGHLIGHT_APPROVED,
+                'comment' => "Đã duyệt giải trình (#GT-1)\nCa gốc: P10 -> Ca mới: P6",
+            ],
+            [
+                'cell' => 'F3', 'old_value' => 'P9', 'new_value' => 'N10',
+                'highlight' => ExcelXmlPatcher::HIGHLIGHT_DIRECT_EDIT,
+                'comment' => "HR sửa trực tiếp\nLý do: Điều động",
+            ],
+            [
+                'cell' => 'G3', 'old_value' => 'N10', 'new_value' => 'N10',
+                'highlight' => ExcelXmlPatcher::HIGHLIGHT_PENDING,
+                'comment' => "Đang chờ duyệt (#GT-2)\nĐề nghị đổi sang: P10",
+            ],
+        ];
+
+        // Truong hop 1: Co chen Comment + hop nhat VML
+        $outWithComments = $tmpDir . '/out_with_comments.xlsx';
+        $meta1 = $patcher->patch($srcCopy, $outWithComments, $patches, [
+            'enable_comments' => true,
+            'add_audit_sheet' => false,
+        ]);
+        $this->assertEquals('merged_existing_vml_preserving_controls', $meta1['vml_strategy']);
+        $this->assertEquals(3, $meta1['comments_added']);
+
+        $outMap1 = $this->readZipMap($outWithComments);
+        $vml1 = $outMap1['xl/drawings/vmlDrawing1.vml'];
+        $this->assertStringContainsString('id="_x0000_s3074"', $vml1);
+        $this->assertStringContainsString('ObjectType="Button"', $vml1);
+        $this->assertStringContainsString('<br/>', $vml1);
+        $this->assertStringContainsString('<hr/>', $vml1);
+        $this->assertStringContainsString('&#160;', $vml1);
+        $this->assertStringContainsString('id="_x0000_s3075"', $vml1);
+        $this->assertStringContainsString('z-index:2', $vml1);
+        $this->assertStringContainsString('z-index:4', $vml1);
+        $this->assertEquals(3, substr_count($vml1, 'ObjectType="Note"'));
+
+        $domCheck = new DOMDocument();
+        $this->assertTrue($domCheck->loadXML($vml1), 'vmlDrawing1.vml sau xuat phai la XML 1.0 hop le');
+
+        // Truong hop 2: Tat Comment nhung file goc van co vmlDrawing1.vml chua <br>
+        $outNoComments = $tmpDir . '/out_no_comments.xlsx';
+        $meta2 = $patcher->patch($srcCopy, $outNoComments, $patches, [
+            'enable_comments' => false,
+            'add_audit_sheet' => false,
+        ]);
+        $this->assertEquals('disabled', $meta2['vml_strategy']);
+        $outMap2 = $this->readZipMap($outNoComments);
+        $this->assertTrue($domCheck->loadXML($outMap2['xl/drawings/vmlDrawing1.vml']));
+        $this->assertStringContainsString('ObjectType="Button"', $outMap2['xl/drawings/vmlDrawing1.vml']);
+
+        @unlink($srcCopy);
+        @unlink($outWithComments);
+        @unlink($outNoComments);
+        @rmdir($tmpDir);
+    }
+
+    public function test_vml_note_dedup_does_not_cross_match_across_different_client_data_blocks(): void
+    {
+        $fixturePath = base_path('poc/excel-patch/input/sample_DLVT_realistic.xlsx');
+        $tmpDir = storage_path('framework/testing/vml_dedup_' . uniqid());
+        mkdir($tmpDir, 0775, true);
+
+        $srcCopy = $tmpDir . '/multi_note_vml.xlsx';
+        copy($fixturePath, $srcCopy);
+
+        // Co san 2 Note tai (Row 2, Col 5) [F3] va (Row 10, Col 4) [E11]
+        // Khi them Note moi tai E3 (Row 2, Col 4), logic khong duoc khop nham Row=2 cua Note 1 voi Col=4 cua Note 2!
+        $multiNoteVml = '<xml xmlns:v="urn:schemas-microsoft-com:vml" xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel">'
+            . '<o:shapelayout v:ext="edit"><o:idmap v:ext="edit" data="1"/></o:shapelayout>'
+            . '<v:shapetype id="_x0000_t202" coordsize="21600,21600" o:spt="202" path="m,l,21600r21600,l21600,xe"><v:stroke joinstyle="miter"/><v:path gradientshapeok="t" o:connecttype="rect"/></v:shapetype>'
+            . '<v:shape id="_x0000_s1025" type="#_x0000_t202" style="z-index:1;visibility:hidden"><x:ClientData ObjectType="Note"><x:Row>2</x:Row><x:Column>5</x:Column></x:ClientData></v:shape>'
+            . '<v:shape id="_x0000_s1026" type="#_x0000_t202" style="z-index:2;visibility:hidden"><x:ClientData ObjectType="Note"><x:Row>10</x:Row><x:Column>4</x:Column></x:ClientData></v:shape>'
+            . '</xml>';
+
+        $zip = new ZipArchive();
+        $this->assertTrue($zip->open($srcCopy) === true);
+        $zip->addFromString('xl/drawings/vmlDrawing1.vml', $multiNoteVml);
+        $zip->close();
+
+        $outPath = $tmpDir . '/out_dedup.xlsx';
+        app(ExcelXmlPatcher::class)->patch($srcCopy, $outPath, [
+            ['cell' => 'E3', 'old_value' => 'P10', 'new_value' => 'P6', 'highlight' => ExcelXmlPatcher::HIGHLIGHT_APPROVED, 'comment' => 'Ghi chú mới cho E3'],
+            ['cell' => 'F3', 'old_value' => 'P9', 'new_value' => 'P8', 'highlight' => ExcelXmlPatcher::HIGHLIGHT_APPROVED, 'comment' => 'Cập nhật ghi chú F3'],
+        ], ['enable_comments' => true]);
+
+        $outMap = $this->readZipMap($outPath);
+        $vml = $outMap['xl/drawings/vmlDrawing1.vml'];
+        // Phai co dung 3 Note: (2,5) cu, (10,4) cu, va (2,4) moi — KHONG duoc bo sot (2,4) va KHONG nhan doi (2,5)
+        $this->assertEquals(3, substr_count($vml, 'ObjectType="Note"'));
+        $this->assertStringContainsString('<x:Row>2</x:Row><x:Column>4</x:Column>', $vml);
+
+        @unlink($srcCopy);
+        @unlink($outPath);
+        @rmdir($tmpDir);
+    }
+
+    public function test_verify_well_formed_zip_still_rejects_genuinely_corrupted_vml(): void
+    {
+        $fixturePath = base_path('poc/excel-patch/input/sample_DLVT_realistic.xlsx');
+        $tmpDir = storage_path('framework/testing/vml_corrupt_' . uniqid());
+        mkdir($tmpDir, 0775, true);
+
+        $corruptCopy = $tmpDir . '/corrupt_vml.xlsx';
+        copy($fixturePath, $corruptCopy);
+
+        // VML bi hong cau truc XML that su (thieu the dong </v:shape>)
+        $zip = new ZipArchive();
+        $this->assertTrue($zip->open($corruptCopy) === true);
+        $zip->addFromString('xl/drawings/vmlDrawing1.vml', '<xml xmlns:v="urn:schemas-microsoft-com:vml"><v:shape id="_x0000_s1025"></xml>');
+        $zip->close();
+
+        try {
+            $this->expectException(\RuntimeException::class);
+            $this->expectExceptionMessage('xl/drawings/vmlDrawing1.vml');
+            app(ExcelXmlPatcher::class)->verifyWellFormedZip($corruptCopy);
+        } finally {
+            @unlink($corruptCopy);
+            @rmdir($tmpDir);
+        }
+    }
+
     private function readZipMap(string $path): array
     {
         $zip = new ZipArchive();

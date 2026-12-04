@@ -117,6 +117,33 @@ Tài liệu này quản lý chiến lược kiểm thử, bộ kịch bản ki�
 | `Tests\Feature\ExcelImportExportRoundTripTest` | Luồng đầy đủ Nhập file mẫu Phụ lục A → Giải trình & Duyệt ô 1 (`Z_NEW`) → HR sửa trực tiếp ô 2 (`Z_HR`) → Giải trình chờ duyệt ô 3 (`pending`) → Xuất Excel gốc chế độ FULL: tự đánh dấu `_BAN_TAM`, bảo toàn SHA-256 100% `connections.xml`, `customXml/item1.xml`, `ctrlProps/ctrlProp1.xml`, `calcChain.xml`, Form Control `ObjectType="Button"` trong `vmlDrawing1.vml` còn nguyên bên cạnh 3 Note mới, đúng 3 ô đổi giá trị/style (ô pending giữ ca gốc), **0 ô khác thay đổi** (~900+ assertions); kiểm thử chế độ dự phòng giữ nguyên `vmlDrawing1.vml` byte-for-byte + thêm sheet `"Lịch sử điều chỉnh"`; chặn Nhà hàng xuất/tải (`403`) | **PASS** |
 | `Tests\Feature\ReportsAndDashboardTest` | Báo cáo `/reports` lọc đa chiều & KPI chính xác; Dashboard HR hiển thị bảng tiến độ theo nhà hàng & cảnh báo `Trễ hạn`; xuất bảng Excel `/reports/export` trả về `.xlsx` hợp lệ; **Chống IDOR:** Nhà hàng A chỉ thấy dữ liệu của mình và bị `403` khi truy vấn `/reports` hoặc `/reports/export` của Nhà hàng B | **PASS** |
 
+### 6.1. Kiểm thử khắc phục lỗi VML/XML trên file Excel thật (`v0.4.1` — Ngày 05/12/2026)
+
+- **PHPUnit toàn hệ thống:** **29/29 PASS (1.166 assertions, 0 FAIL, 13.27s)** — bổ sung 3 test hồi quy trong `ExcelImportExportRoundTripTest`:
+  1. `test_export_handles_real_excel_vml_with_unclosed_html_tags_and_entities`: tái hiện đúng VML thật của Microsoft Excel chứa `<br>`, `<hr>`, `&nbsp;`, `o:idmap data="3"`, `Button 2` (`_x0000_s3074`) ở cả 2 chế độ bật và tắt Comment → **PASS**.
+  2. `test_vml_note_dedup_does_not_cross_match_across_different_client_data_blocks`: xác nhận phát hiện trùng tọa độ Note bằng DOM/XPath không khớp chéo giữa 2 khối `<x:ClientData>` → **PASS**.
+  3. `test_verify_well_formed_zip_still_rejects_genuinely_corrupted_vml`: xác nhận `verifyWellFormedZip()` vẫn chặn nghiêm ngặt mọi file XML/VML bị hỏng thật sự → **PASS**.
+- **Kiểm chứng trực tiếp bằng Microsoft Excel (Office 16/365 COM Automation) trên file công ty thật `DLVT từ 1.11 đến hết 17.11.xlsx`:**
+  - Chế độ 1 (Có Comment, giữ đúng 1 sheet): Mở thành công không cảnh báo lỗi; 5 ô vá (3 Đã duyệt vàng `#FFF3CD`, 1 HR sửa trực tiếp xanh `#CFE2FF`, 1 Chờ duyệt cam `#FFE5D0` giữ nguyên ca gốc); 5 Comment tiếng Việt hiển thị đầy đủ; `Button 2` (`Shape Type=8` Form Control), vùng gộp `E1:U1` và `Connections=1` (Power Query) còn nguyên vẹn → **PASS**.
+  - Chế độ 2 (Tắt Comment, giữ đúng 1 sheet): Mở thành công không cảnh báo lỗi; 0 Comment, `Button 2` & màu tô 3 trạng thái nguyên vẹn → **PASS**.
+  - Chế độ 3 (Có Comment + sheet phụ `Lịch sử điều chỉnh`): Mở thành công 2 sheet (`Vân tay` + `Lịch sử điều chỉnh`), đầy đủ Comment & Form Control → **PASS**.
+
+---
+
+## 7. Kết quả kiểm thử Giai đoạn 5 (`v1.0.0` — Ngày 05/12/2026)
+
+- **Lệnh chạy:** `C:\xampp\php\php.exe artisan test`
+- **Kết quả tổng toàn hệ thống (GĐ 1 → GĐ 5):** **34/34 PASS (1.212 assertions, 0 FAIL, 9.31s)**.
+
+| Nhóm kiểm thử mới GĐ 5 | Test Case | Kết quả |
+|---|---|---|
+| `Tests\Feature\Phase5SecurityPwaHealthTest` | Gắn đủ Security Headers (`X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`, `Content-Security-Policy`) và `Cache-Control: no-store` trên trang đã đăng nhập | **PASS** |
+| `Tests\Feature\Phase5SecurityPwaHealthTest` | Tự đăng xuất khi không hoạt động (`EnforceSessionIdleTimeout`): cho qua khi còn hạn hoạt động, tự đăng xuất + ghi `AuditLog` (`auth.idle_logout`) + chuyển về `/login` khi quá hạn | **PASS** |
+| `Tests\Feature\Phase5SecurityPwaHealthTest` | Kiểm chứng đủ tài nguyên PWA (`manifest.json`, `sw.js`, `offline.html`, `icon-192.png`, `icon-512.png`, `apple-touch-icon.png`) và xác nhận `sw.js` không cache `/evidence`, `/exports` | **PASS** |
+| `Tests\Feature\Phase5SecurityPwaHealthTest` | Cache `Setting::allCached()` và `ShiftCode::activeCached()` tự động xóa & làm mới ngay khi cập nhật | **PASS** |
+| `Tests\Feature\Phase5SecurityPwaHealthTest` | Trang `/admin/system-health` chỉ cho Admin (`200`), chặn HR & Nhà hàng (`403`); xóa `failed_jobs`; lệnh `shift:cleanup-storage` (`--dry-run` và chạy thật) dọn batch lỗi quá 7 ngày nhưng **giữ nguyên 100% file Excel gốc đã import** | **PASS** |
+| **Diễn tập Sao lưu & Khôi phục thực tế** | Chạy `scripts\backup-system.bat` → `scripts\restore-drill.bat` trên môi trường Windows thật: SHA-256 khớp 3/3 tệp, giải nén 21 tệp từ `storage_private.zip`, kiểm tra toàn vẹn CSDL (`PRAGMA integrity_check = ok`, 21.923 dòng `shift_records`), xuất `restore-drill-report.txt` | **PASS** |
+
 ---
 
 ## 7. Kế hoạch kiểm thử các giai đoạn tiếp theo

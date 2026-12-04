@@ -5,6 +5,7 @@ use App\Http\Controllers\Admin\EmployeeController;
 use App\Http\Controllers\Admin\RestaurantController;
 use App\Http\Controllers\Admin\SettingsController;
 use App\Http\Controllers\Admin\ShiftCodeController;
+use App\Http\Controllers\Admin\SystemHealthController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\ApprovalController;
 use App\Http\Controllers\Auth\LoginController;
@@ -33,7 +34,7 @@ Route::middleware('guest')->group(function () {
 });
 
 // Authenticated baseline (cho phep logout, 2FA challenge, doi MK lan dau, cai dat 2FA)
-Route::middleware(['auth', 'active'])->group(function () {
+Route::middleware(['auth', 'active', 'idle.timeout'])->group(function () {
     Route::post('/logout', [LoginController::class, 'logout'])->name('logout');
 
     Route::get('/two-factor-challenge', [TwoFactorController::class, 'showChallenge'])->name('two-factor.challenge');
@@ -48,7 +49,7 @@ Route::middleware(['auth', 'active'])->group(function () {
 });
 
 // Fully verified authenticated routes
-Route::middleware(['auth', 'active', 'password.changed', '2fa'])->group(function () {
+Route::middleware(['auth', 'active', 'idle.timeout', 'password.changed', '2fa'])->group(function () {
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
     Route::get('/roster', [RosterController::class, 'index'])->name('roster.index');
 
@@ -128,5 +129,11 @@ Route::middleware(['auth', 'active', 'password.changed', '2fa'])->group(function
 
         Route::get('/admin/settings', [SettingsController::class, 'index'])->name('admin.settings.index');
         Route::post('/admin/settings', [SettingsController::class, 'update'])->name('admin.settings.update');
+
+        Route::get('/admin/system-health', [SystemHealthController::class, 'index'])->name('admin.health.index');
+        Route::post('/admin/system-health/failed-jobs/{uuid}/retry', [SystemHealthController::class, 'retryFailedJob'])->name('admin.health.jobs.retry');
+        Route::delete('/admin/system-health/failed-jobs/{uuid}', [SystemHealthController::class, 'deleteFailedJob'])->name('admin.health.jobs.delete');
+        Route::post('/admin/system-health/cache-clear', [SystemHealthController::class, 'clearAppCache'])->name('admin.health.cache-clear');
+        Route::post('/admin/system-health/cleanup', [SystemHealthController::class, 'runCleanup'])->name('admin.health.cleanup');
     });
 });

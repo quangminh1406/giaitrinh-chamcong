@@ -30,6 +30,7 @@ poc/excel-patch/output/*
 /releases/
 /backups/
 /deploy_logs/
+/backups/
 *.sql
 *.zip
 

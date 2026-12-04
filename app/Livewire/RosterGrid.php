@@ -229,7 +229,7 @@ class RosterGrid extends Component
             'selectedRecord' => $selectedRecord,
             'selectedDeadlineCheck' => $selectedDeadlineCheck,
             'batchRecords' => $batchRecords,
-            'shiftCodes' => ShiftCode::query()->active()->get(),
+            'shiftCodes' => ShiftCode::activeCached(),
             'reasonTemplates' => Setting::getValue('reason_templates', []),
             'maxEvidenceFiles' => (int) Setting::getValue('max_evidence_files', config('shift.max_evidence_files', 5)),
             'isMultiRestaurantView' => $this->restaurantId === null && $restaurants->count() > 1,

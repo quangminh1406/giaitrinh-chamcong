@@ -12,8 +12,8 @@ Tuân thủ chặt chẽ lộ trình 7 giai đoạn trong `PLAN.md`. Mỗi giai 
 | **Giai đoạn 1** | `v0.1.0` | Nền tảng, xác thực, phân quyền, danh mục, Upload Excel & Lịch ca | ~2–3 tuần | **Hoàn thành** |
 | **Giai đoạn 2** | `v0.2.0` | Giải trình ca làm việc, chọn nhiều ô, ảnh bằng chứng & hạn giải trình | ~2–3 tuần | **Hoàn thành** |
 | **Giai đoạn 3** | `v0.3.0` | Xét duyệt nhiều vòng, sửa trực tiếp, thông báo Email/In-App & Audit Log | ~2 tuần | **Hoàn thành** |
-| **Giai đoạn 4** | `v0.4.0` | Báo cáo, thống kê, Dashboard HR & Xuất Excel giữ nguyên định dạng gốc | ~2 tuần | **Hoàn thành — Sẵn sàng chạy thử `localhost:6600` & bàn giao `releases/v0.4.0/`** |
-| **Giai đoạn 5** | `v0.5.0` → `v1.0.0` | Hoàn thiện PWA, tối ưu hiệu năng, bảo mật, sao lưu & Thí điểm Go-live | ~1–2 tuần | Chưa bắt đầu |
+| **Giai đoạn 4** | `v0.4.1` | Báo cáo, thống kê, Dashboard HR & Xuất Excel giữ nguyên định dạng gốc (+ khắc phục VML thật) | ~2 tuần | **Hoàn thành** |
+| **Giai đoạn 5** | `v1.0.0` | Hoàn thiện PWA, tối ưu hiệu năng, bảo mật, sao lưu & Thí điểm Go-live | ~1–2 tuần | **Hoàn thành — Sẵn sàng chạy thử `localhost:6600`, thí điểm UAT & bàn giao `releases/v1.0.0/`** |
 | **Giai đoạn 6** | `v1.1.0+` | Mở rộng sau Go-live (cảnh báo sai lệch tự động, Web Push/Zalo, tích hợp) | Liên tục | Kế hoạch tương lai |
 
 ---
@@ -59,12 +59,13 @@ Tuân thủ chặt chẽ lộ trình 7 giai đoạn trong `PLAN.md`. Mỗi giai 
 - Bộ test tự động so sánh Import → Export.
 - **Sản phẩm triển khai:** `releases/v0.4.0/` + migration + hướng dẫn cập nhật & rollback.
 
-### Giai đoạn 5 — Hoàn thiện, bảo mật & Thí điểm (`v0.5.0` → `v1.0.0`)
-- Hoàn thiện PWA (`manifest.json`, Service Worker, icon), kiểm thử thực tế trên iPhone/Android/iPad/PC.
-- Rà soát bảo mật toàn diện (IDOR, CSRF, XSS, upload độc hại, rate limit, header bảo mật, quyền truy cập thư mục).
-- Tối ưu hiệu năng truy vấn, index, cache danh mục, thiết lập backup tự động & diễn tập khôi phục.
-- Thí điểm 2–3 nhà hàng + HR trên dữ liệu thật, thu thập phản hồi, sửa lỗi, tài liệu hướng dẫn sử dụng.
-- **Sản phẩm triển khai:** `releases/v1.0.0/` sẵn sàng Go-live chính thức.
+### Giai đoạn 5 — Hoàn thiện, bảo mật & Thí điểm (`v1.0.0`)
+- [x] Hoàn thiện PWA (`manifest.json`, Service Worker `sw.js`, trang `offline.html`, bộ icon PNG, nút cài đặt & banner mất mạng).
+- [x] Rà soát & tăng cường bảo mật toàn diện (`SecurityHeaders` CSP/XFO/HSTS/no-store, tự đăng xuất khi không hoạt động `EnforceSessionIdleTimeout`, chống IDOR/CSRF/XSS/upload giả MIME, khóa truy cập `backups/`).
+- [x] Tối ưu hiệu năng truy vấn (7 composite index DB), cache danh mục & cấu hình (`Setting`, `ShiftCode`) tự làm mới, màn hình giám sát sức khỏe & hàng đợi (`/admin/system-health`), tác vụ dọn dẹp hàng tuần (`shift:cleanup-storage`).
+- [x] Bộ script sao lưu tự động & diễn tập khôi phục sandbox trên Windows Server 2016 + XAMPP (`scripts/backup-system.bat`, `scripts/restore-drill.bat`) — đã chạy diễn tập đạt 100%.
+- [x] Tài liệu hướng dẫn sử dụng 3 vai trò (`docs/USER_GUIDE.md`) & kế hoạch thí điểm Go-live (`docs/PILOT_UAT_CHECKLIST.md`).
+- [x] **Sản phẩm triển khai:** `releases/v1.0.0/` sẵn sàng thí điểm 2–3 nhà hàng & Go-live chính thức.
 
 ### Giai đoạn 6 — Mở rộng sau Go-live (`v1.1.0+`)
 - Tự động gắn cờ ô nghi sai so với lịch xếp ca dự kiến.
