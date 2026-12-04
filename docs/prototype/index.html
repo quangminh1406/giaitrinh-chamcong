@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Prototype Giai đoạn 0 — Quản lý & Giải trình Ca làm việc</title>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --surface: #ffffff;
+      --border: #dee2e6;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --primary: #0d6efd;
+      --primary-soft: #e7f1ff;
+      --ok-bg: #ffffff;
+      --pending-bg: #fff3cd;
+      --pending-bd: #f0ad4e;
+      --rejected-bg: #f8d7da;
+      --rejected-bd: #dc3545;
+      --approved-bg: #d1e7dd;
+      --approved-bd: #198754;
+      --expired-bg: #e2e3e5;
+      --empty-bg: #f3f4f6;
+      --radius: 10px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      font-size: 14px;
+    }
+    .topbar {
+      position: sticky; top: 0; z-index: 40;
+      background: #0f172a; color: #fff;
+      padding: 10px 16px;
+      display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+    }
+    .brand { font-weight: 700; font-size: 15px; display: flex; align-items: center; gap: 8px; }
+    .badge-phase { background: #2563eb; color: #fff; font-size: 11px; padding: 3px 8px; border-radius: 999px; font-weight: 600; }
+    .nav-tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+    .nav-btn {
+      border: 1px solid rgba(255,255,255,0.2); background: transparent; color: #e2e8f0;
+      padding: 7px 12px; border-radius: 8px; cursor: pointer; font-weight: 500; min-height: 38px;
+    }
+    .nav-btn.active { background: #2563eb; border-color: #2563eb; color: #fff; }
+    .container { max-width: 1380px; margin: 16px auto; padding: 0 14px 80px; }
+    .banner {
+      background: #fffbeb; border: 1px solid #fcd34d; color: #92400e;
+      padding: 10px 14px; border-radius: var(--radius); margin-bottom: 14px;
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+    }
+    .card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 14px; margin-bottom: 14px;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.03);
+    }
+    .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; margin-bottom: 14px; }
+    .kpi { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 12px; }
+    .kpi .label { color: var(--muted); font-size: 12px; }
+    .kpi .val { font-size: 22px; font-weight: 700; margin-top: 4px; }
+    .toolbar { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+    .toolbar-group { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    input[type="text"], select, textarea {
+      border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; font-size: 14px; min-height: 40px; background: #fff;
+    }
+    .btn {
+      border: 1px solid var(--border); background: #fff; color: var(--text);
+      padding: 8px 14px; border-radius: 8px; cursor: pointer; font-weight: 600; min-height: 44px;
+      display: inline-flex; align-items: center; gap: 6px;
+    }
+    .btn-primary { background: var(--primary); border-color: var(--primary); color: #fff; }
+    .btn-success { background: #198754; border-color: #198754; color: #fff; }
+    .btn-danger { background: #dc3545; border-color: #dc3545; color: #fff; }
+    .btn-sm { min-height: 36px; padding: 6px 10px; font-size: 13px; }
+    .table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 8px; }
+    table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 13px; }
+    th, td { border-bottom: 1px solid var(--border); border-right: 1px solid var(--border); padding: 8px; text-align: center; white-space: nowrap; }
+    th { background: #f8fafc; position: sticky; top: 0; z-index: 2; font-weight: 600; }
+    .sticky-col { position: sticky; left: 0; background: #fff; z-index: 3; text-align: left; min-width: 185px; box-shadow: 2px 0 4px rgba(0,0,0,0.04); }
+    th.sticky-col { background: #f1f5f9; z-index: 4; }
+    .cell-btn {
+      width: 56px; height: 42px; border-radius: 6px; border: 1px solid #cbd5e1;
+      background: var(--ok-bg); cursor: pointer; font-weight: 700; font-size: 13px;
+      display: inline-flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.1;
+    }
+    .cell-btn:hover { outline: 2px solid var(--primary); }
+    .cell-btn.pending { background: var(--pending-bg); border-color: var(--pending-bd); }
+    .cell-btn.rejected { background: var(--rejected-bg); border-color: var(--rejected-bd); color: #842029; }
+    .cell-btn.approved { background: var(--approved-bg); border-color: var(--approved-bd); color: #0f5132; }
+    .cell-btn.empty { background: var(--empty-bg); border-color: #e5e7eb; color: #9ca3af; cursor: not-allowed; }
+    .cell-btn.selected { outline: 3px solid #2563eb; background: #dbeafe; }
+    .cell-sub { font-size: 10px; font-weight: 500; opacity: 0.85; }
+    .legend { display: flex; gap: 12px; flex-wrap: wrap; font-size: 12px; color: var(--muted); margin-top: 10px; }
+    .dot { display: inline-block; width: 12px; height: 12px; border-radius: 3px; vertical-align: middle; margin-right: 4px; border: 1px solid #999; }
+
+    /* Mobile card view */
+    .mobile-cards { display: none; }
+    @media (max-width: 768px) {
+      .desktop-table { display: none; }
+      .mobile-cards { display: block; }
+    }
+    .emp-card { background: #fff; border: 1px solid var(--border); border-radius: 10px; padding: 12px; margin-bottom: 10px; }
+    .day-strip { display: flex; gap: 8px; overflow-x: auto; padding: 8px 0 4px; }
+    .day-chip { flex: 0 0 auto; text-align: center; }
+    .day-chip small { display: block; font-size: 11px; color: var(--muted); margin-bottom: 4px; }
+
+    /* Drawer / Side Sheet (PC) & Bottom Sheet (Mobile) */
+    .overlay {
+      display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.45); z-index: 60;
+    }
+    .overlay.open { display: block; }
+    .drawer {
+      position: fixed; top: 0; right: 0; bottom: 0; width: 430px; max-width: 100%;
+      background: #fff; z-index: 70; box-shadow: -4px 0 24px rgba(0,0,0,0.18);
+      display: none; flex-direction: column;
+    }
+    .drawer.open { display: flex; }
+    @media (max-width: 768px) {
+      .drawer { top: auto; left: 0; right: 0; bottom: 0; width: 100%; height: 85vh; border-radius: 16px 16px 0 0; }
+    }
+    .drawer-head { padding: 14px 16px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; }
+    .drawer-body { padding: 16px; overflow-y: auto; flex: 1; }
+    .drawer-foot { padding: 12px 16px; border-top: 1px solid var(--border); display: flex; gap: 8px; justify-content: flex-end; }
+    .field { margin-bottom: 12px; }
+    .field label { display: block; font-weight: 600; margin-bottom: 4px; font-size: 13px; }
+    .field input, .field select, .field textarea { width: 100%; }
+    .chip-row { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 6px; }
+    .chip { background: #f1f5f9; border: 1px solid #cbd5e1; border-radius: 999px; padding: 4px 10px; font-size: 12px; cursor: pointer; }
+    .timeline { background: #f8fafc; border: 1px solid var(--border); border-radius: 8px; padding: 10px; margin-bottom: 12px; font-size: 13px; }
+    .view-section { display: none; }
+    .view-section.active { display: block; }
+    .status-pill { display: inline-block; padding: 3px 8px; border-radius: 999px; font-size: 12px; font-weight: 600; }
+    .pill-pending { background: var(--pending-bg); color: #664d03; }
+    .pill-rejected { background: var(--rejected-bg); color: #842029; }
+    .pill-approved { background: var(--approved-bg); color: #0f5132; }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span>📋 Giải trình Ca làm việc</span>
+      <span class="badge-phase">GĐ 0 — Prototype localhost:8800</span>
+    </div>
+    <nav class="nav-tabs">
+      <button class="nav-btn active" onclick="switchTab('roster', this)">📅 Lịch ca (Nhà hàng)</button>
+      <button class="nav-btn" onclick="switchTab('approvals', this)">✅ Hàng đợi duyệt (HR)</button>
+      <button class="nav-btn" onclick="switchTab('export', this)">📥 Xuất Excel gốc (HR)</button>
+    </nav>
+  </header>
+
+  <main class="container">
+    <div class="banner">
+      <div>
+        <strong>Chế độ xem trước giao diện (Giai đoạn 0):</strong> Dữ liệu mẫu minh họa phong cách IC Checklist. Bấm vào bất kỳ ô ca nào (trừ ô trống <code>---</code>) để thử <strong>Side Sheet / Bottom Sheet</strong> giải trình hoặc bật <strong>Chọn nhiều ô</strong>.
+      </div>
+      <div style="font-weight:700;">⏱ Hạn giải trình: 20/11/2026 23:59 (Còn 1 ngày 04 giờ)</div>
+    </div>
+
+    <!-- TAB 1: LICH CA -->
+    <section id="tab-roster" class="view-section active">
+      <div class="kpi-grid">
+        <div class="kpi"><div class="label">Kỳ đang mở</div><div class="val" style="font-size:16px;">01/11 – 17/11/2026</div></div>
+        <div class="kpi"><div class="label">Chờ HR duyệt</div><div class="val" style="color:#b45309;">2 ô</div></div>
+        <div class="kpi"><div class="label">Bị từ chối (cần bổ sung)</div><div class="val" style="color:#dc2626;">1 ô</div></div>
+        <div class="kpi"><div class="label">Đã duyệt</div><div class="val" style="color:#15803d;">2 ô</div></div>
+      </div>
+
+      <div class="card">
+        <div class="toolbar">
+          <div class="toolbar-group">
+            <select>
+              <option>Kỳ: Vân tay 01/11 – 17/11/2026 (Đang mở)</option>
+            </select>
+            <select>
+              <option>Nhà hàng: WL05-HN.05</option>
+              <option>Nhà hàng: WL01-HN.01</option>
+              <option>Xem gộp tất cả nhà hàng được gán</option>
+            </select>
+            <input type="text" id="searchEmp" placeholder="Tìm tên hoặc mã chấm công..." oninput="renderRoster()" />
+          </div>
+          <div class="toolbar-group">
+            <button class="btn" id="multiBtn" onclick="toggleMulti()">☑ Chọn nhiều ô: TẮT</button>
+            <button class="btn btn-primary" id="submitMultiBtn" style="display:none;" onclick="openMultiDrawer()">Gửi giải trình (<span id="selCount">0</span> ô)</button>
+          </div>
+        </div>
+
+        <div class="table-wrap desktop-table">
+          <table id="rosterTable"></table>
+        </div>
+
+        <div class="mobile-cards" id="mobileCards"></div>
+
+        <div class="legend">
+          <span><i class="dot" style="background:#fff"></i>Bình thường (OK)</span>
+          <span><i class="dot" style="background:#fff3cd;border-color:#f0ad4e"></i>⏳ Chờ duyệt</span>
+          <span><i class="dot" style="background:#f8d7da;border-color:#dc3545"></i>❗ Từ chối (cần bổ sung)</span>
+          <span><i class="dot" style="background:#d1e7dd;border-color:#198754"></i>✔ Đã duyệt</span>
+          <span><i class="dot" style="background:#f3f4f6;border-color:#d1d5db"></i>--- Ô trống (không giải trình)</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: HANG DOI DUYET HR -->
+    <section id="tab-approvals" class="view-section">
+      <div class="card">
+        <div class="toolbar">
+          <h3 style="margin:0;">Hàng đợi xét duyệt của HR (Minh họa)</h3>
+          <div class="toolbar-group">
+            <button class="btn btn-success btn-sm" onclick="alert('Demo: Duyệt hàng loạt các giải trình đã chọn trong cùng 1 transaction DB.')">✔ Duyệt đã chọn</button>
+            <button class="btn btn-danger btn-sm" onclick="alert('Demo: Từ chối hàng loạt bắt buộc nhập lý do chung.')">✕ Từ chối đã chọn</button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Chọn</th>
+                <th>Nhà hàng</th>
+                <th>Nhân viên</th>
+                <th>Ngày</th>
+                <th>Ca gốc → Đề nghị</th>
+                <th>Vòng</th>
+                <th>Lý do & Ảnh</th>
+                <th>Thao tác</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><input type="checkbox" checked /></td>
+                <td>WL05-HN.05</td>
+                <td>Trần Thị Bình (10002)</td>
+                <td>03/11/2026</td>
+                <td><strong>S8 → S9</strong></td>
+                <td><span class="status-pill pill-rejected">Vòng 2</span></td>
+                <td style="text-align:left;">Đã chụp lại rõ bảng phân ca có chữ ký quản lý (📎 1 ảnh)</td>
+                <td>
+                  <button class="btn btn-success btn-sm" onclick="alert('Đã duyệt! Ca hiện hành tự động đổi từ S8 -> S9 và ghi Audit Log.')">Đồng ý</button>
+                  <button class="btn btn-danger btn-sm" onclick="prompt('Nhập lý do từ chối (bắt buộc):')">Từ chối</button>
+                </td>
+              </tr>
+              <tr>
+                <td><input type="checkbox" /></td>
+                <td>WL05-HN.05</td>
+                <td>Nguyễn Văn An (10001)</td>
+                <td>02/11/2026</td>
+                <td><strong>P4 → S9</strong></td>
+                <td><span class="status-pill pill-pending">Vòng 1</span></td>
+                <td style="text-align:left;">Quên chấm vân tay lúc ra ca (Không đính kèm ảnh)</td>
+                <td>
+                  <button class="btn btn-success btn-sm" onclick="alert('Đã duyệt! Ca hiện hành tự động đổi từ P4 -> S9.')">Đồng ý</button>
+                  <button class="btn btn-danger btn-sm" onclick="prompt('Nhập lý do từ chối (bắt buộc):')">Từ chối</button>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: XUAT EXCEL -->
+    <section id="tab-export" class="view-section">
+      <div class="card">
+        <h3 style="margin-top:0;">Xuất Excel giữ nguyên định dạng gốc (Direct XML Patching)</h3>
+        <div class="banner" style="background:#fff7ed;border-color:#fdba74;color:#9a3412;">
+          ⚠ Kỳ này còn <strong>2 giải trình đang chờ duyệt</strong>. Nếu xuất ngay, file sẽ được đánh dấu là <strong>BẢN TẠM</strong>.
+        </div>
+        <div class="field">
+          <label>Phạm vi xuất</label>
+          <select style="max-width:360px;">
+            <option>Toàn bộ kỳ (46 nhà hàng — giữ nguyên file gốc)</option>
+            <option>Chỉ nhà hàng WL05-HN.05</option>
+          </select>
+        </div>
+        <div class="field">
+          <label><input type="checkbox" checked /> Tô màu vàng nhạt các ô Đã duyệt</label>
+          <label><input type="checkbox" checked /> Tô màu xanh dương nhạt các ô HR sửa trực tiếp</label>
+          <label><input type="checkbox" /> Gồm cả ô Đang chờ duyệt (tô cam nhạt, giữ nguyên ca gốc)</label>
+          <label><input type="checkbox" checked /> Chèn ghi chú ô (Comment hợp nhất VML giữ nguyên Form Control)</label>
+          <label><input type="checkbox" /> Thêm sheet phụ "Lịch sử điều chỉnh" (chế độ dự phòng)</label>
+        </div>
+        <button class="btn btn-primary" onclick="alert('POC Excel đã kiểm chứng thành công 22/22 PASS! Chạy poc\\excel-patch\\run_poc.bat để xem file xuất thực tế.')">📥 Xuất file Excel (Minh họa)</button>
+      </div>
+    </section>
+  </main>
+
+  <!-- SIDE SHEET / BOTTOM SHEET GIAI TRINH -->
+  <div class="overlay" id="overlay" onclick="closeDrawer()"></div>
+  <aside class="drawer" id="drawer">
+    <div class="drawer-head">
+      <strong id="drawerTitle">Giải trình ca làm việc</strong>
+      <button class="btn btn-sm" onclick="closeDrawer()">✕ Đóng</button>
+    </div>
+    <div class="drawer-body">
+      <div id="drawerInfo" style="margin-bottom:12px;line-height:1.6;"></div>
+      <div id="drawerHistory" class="timeline" style="display:none;"></div>
+
+      <div class="field">
+        <label>Ca đúng đề nghị (*)</label>
+        <select id="reqCode">
+          <option value="">-- Chọn mã ca (danh mục mở) --</option>
+          <option>S9</option><option>P4</option><option>S8</option><option>S10</option><option>T</option><option>N10</option><option>P5</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label>Lý do giải trình (*)</label>
+        <div class="chip-row">
+          <span class="chip" onclick="setReason('Quên chấm vân tay lúc vào/ra ca')">Quên chấm vân tay</span>
+          <span class="chip" onclick="setReason('Máy vân tay lỗi không nhận')">Máy vân tay lỗi</span>
+          <span class="chip" onclick="setReason('Đổi ca đột xuất có xác nhận quản lý')">Đổi ca đột xuất</span>
+        </div>
+        <textarea id="reqReason" rows="3" placeholder="Nhập lý do chi tiết..."></textarea>
+      </div>
+
+      <div class="field">
+        <label>Ảnh bằng chứng (không bắt buộc, 0–5 ảnh, tự nén)</label>
+        <div class="toolbar-group">
+          <label class="btn btn-sm" style="cursor:pointer;">📷 Chụp ảnh <input type="file" accept="image/*" capture="environment" style="display:none" onchange="mockAttach(this)" /></label>
+          <label class="btn btn-sm" style="cursor:pointer;">🖼 Chọn thư viện <input type="file" accept="image/*" multiple style="display:none" onchange="mockAttach(this)" /></label>
+        </div>
+        <div id="attachList" style="margin-top:6px;font-size:12px;color:#475569;"></div>
+      </div>
+    </div>
+    <div class="drawer-foot">
+      <button class="btn" onclick="closeDrawer()">Hủy</button>
+      <button class="btn btn-primary" onclick="submitDemo()">Gửi giải trình</button>
+    </div>
+  </aside>
+
+  <script>
+    const days = [
+      { d: '01/11', w: 'T7' }, { d: '02/11', w: 'CN' }, { d: '03/11', w: 'T2' },
+      { d: '04/11', w: 'T3' }, { d: '05/11', w: 'T4' }, { d: '06/11', w: 'T5' }, { d: '07/11', w: 'T6' }
+    ];
+    const employees = [
+      { id: '10001', name: 'Nguyễn Văn An', shifts: [
+        { c: 'S9', s: 'ok' }, { c: 'P4', s: 'pending', req: 'S9' }, { c: 'S9', s: 'ok' },
+        { c: '', s: 'empty' }, { c: 'S10', s: 'approved', orig: 'S8' }, { c: 'P4', s: 'ok' }, { c: 'S9', s: 'ok' }
+      ]},
+      { id: '10002', name: 'Trần Thị Bình', shifts: [
+        { c: 'P4', s: 'ok' }, { c: 'P4', s: 'ok' }, { c: 'S8', s: 'rejected', req: 'S9', rejectMsg: 'Ảnh bảng ca bị mờ, vui lòng chụp lại rõ chữ ký quản lý.' },
+        { c: 'S9', s: 'ok' }, { c: 'S9', s: 'ok' }, { c: '', s: 'empty' }, { c: 'P5', s: 'ok' }
+      ]},
+      { id: '10003', name: 'Lê Hoàng Cường', shifts: [
+        { c: 'S8', s: 'ok' }, { c: '', s: 'empty' }, { c: 'T', s: 'ok' },
+        { c: 'T', s: 'approved', orig: 'S8' }, { c: 'S8', s: 'ok' }, { c: 'S9', s: 'pending', req: 'N10' }, { c: 'S9', s: 'ok' }
+      ]}
+    ];
+
+    let multiMode = false;
+    let selectedCells = new Set();
+    let activeCell = null;
+
+    function switchTab(id, btn) {
+      document.querySelectorAll('.view-section').forEach(el => el.classList.remove('active'));
+      document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+      document.getElementById('tab-' + id).classList.add('active');
+      btn.classList.add('active');
+    }
+
+    function toggleMulti() {
+      multiMode = !multiMode;
+      selectedCells.clear();
+      document.getElementById('multiBtn').textContent = multiMode ? '☑ Chọn nhiều ô: BẬT' : '☑ Chọn nhiều ô: TẮT';
+      document.getElementById('submitMultiBtn').style.display = multiMode ? 'inline-flex' : 'none';
+      document.getElementById('selCount').textContent = '0';
+      renderRoster();
+    }
+
+    function cellIcon(s) {
+      if (s === 'pending') return '⏳';
+      if (s === 'rejected') return '❗';
+      if (s === 'approved') return '✔';
+      return '';
+    }
+
+    function onCellClick(empIdx, dayIdx) {
+      const emp = employees[empIdx];
+      const cell = emp.shifts[dayIdx];
+      if (cell.s === 'empty') {
+        alert('Quy tắc nghiệp vụ: Ô trống (không có ca) không được phép giải trình.');
+        return;
+      }
+      const key = `${empIdx}:${dayIdx}`;
+      if (multiMode) {
+        if (selectedCells.has(key)) selectedCells.delete(key);
+        else selectedCells.add(key);
+        document.getElementById('selCount').textContent = String(selectedCells.size);
+        renderRoster();
+        return;
+      }
+      activeCell = { empIdx, dayIdx };
+      document.getElementById('drawerTitle').textContent = 'Giải trình ca làm việc';
+      document.getElementById('drawerInfo').innerHTML =
+        `<div><strong>Nhân viên:</strong> ${emp.name} (${emp.id})</div>` +
+        `<div><strong>Ngày:</strong> ${days[dayIdx].d}/2026 (${days[dayIdx].w})</div>` +
+        `<div><strong>Ca hiện tại:</strong> <code>${cell.c}</code> &nbsp;|&nbsp; <strong>Trạng thái:</strong> ${cell.s.toUpperCase()}</div>`;
+
+      const hist = document.getElementById('drawerHistory');
+      if (cell.s === 'rejected') {
+        hist.style.display = 'block';
+        hist.innerHTML = `<strong>Lịch sử vòng 1 (Bị HR từ chối):</strong><br>• Nhà hàng đề nghị: <strong>${cell.req}</strong><br>• Lý do HR từ chối: <span style="color:#b91c1c">${cell.rejectMsg}</span>`;
+      } else if (cell.s === 'approved') {
+        hist.style.display = 'block';
+        hist.innerHTML = `<strong>Đã duyệt:</strong> Ca gốc <code>${cell.orig}</code> → Ca hiện hành <code>${cell.c}</code>.`;
+      } else {
+        hist.style.display = 'none';
+      }
+      document.getElementById('reqCode').value = cell.req || '';
+      document.getElementById('reqReason').value = '';
+      document.getElementById('attachList').textContent = '';
+      openDrawer();
+    }
+
+    function openMultiDrawer() {
+      if (selectedCells.size === 0) { alert('Hãy chọn ít nhất 1 ô có ca.'); return; }
+      activeCell = null;
+      document.getElementById('drawerTitle').textContent = `Giải trình hàng loạt (${selectedCells.size} ô)`;
+      document.getElementById('drawerInfo').innerHTML = `Hệ thống sẽ tạo <strong>${selectedCells.size} bản ghi giải trình</strong> dùng chung lý do, ảnh bằng chứng và <code>group_key</code> (ULID).`;
+      document.getElementById('drawerHistory').style.display = 'none';
+      openDrawer();
+    }
+
+    function openDrawer() {
+      document.getElementById('overlay').classList.add('open');
+      document.getElementById('drawer').classList.add('open');
+    }
+    function closeDrawer() {
+      document.getElementById('overlay').classList.remove('open');
+      document.getElementById('drawer').classList.remove('open');
+    }
+    function setReason(txt) { document.getElementById('reqReason').value = txt; }
+    function mockAttach(input) {
+      const names = Array.from(input.files || []).map(f => `${f.name} (sẽ nén ~220 KB)`);
+      document.getElementById('attachList').textContent = names.length ? 'Đã chọn: ' + names.join(', ') : '';
+    }
+    function submitDemo() {
+      const code = document.getElementById('reqCode').value;
+      const reason = document.getElementById('reqReason').value.trim();
+      if (!code || !reason) {
+        alert('Bắt buộc chọn ca đúng và nhập lý do giải trình (ảnh không bắt buộc).');
+        return;
+      }
+      if (activeCell) {
+        const c = employees[activeCell.empIdx].shifts[activeCell.dayIdx];
+        if (code === c.c) { alert('Ca đúng đề nghị phải khác ca hiện tại!'); return; }
+        c.s = 'pending'; c.req = code;
+      } else {
+        selectedCells.forEach(k => {
+          const [e, d] = k.split(':').map(Number);
+          employees[e].shifts[d].s = 'pending';
+          employees[e].shifts[d].req = code;
+        });
+        selectedCells.clear();
+        document.getElementById('selCount').textContent = '0';
+      }
+      closeDrawer();
+      renderRoster();
+      alert('Demo: Đã gửi giải trình thành công (trạng thái chuyển sang Chờ duyệt ⏳).');
+    }
+
+    function renderRoster() {
+      const q = (document.getElementById('searchEmp').value || '').toLowerCase();
+      const filtered = employees.map((e, idx) => ({ ...e, idx })).filter(e =>
+        e.name.toLowerCase().includes(q) || e.id.includes(q)
+      );
+
+      let html = '<thead><tr><th class="sticky-col">Nhân viên (Cố định)</th>';
+      days.forEach(d => html += `<th>${d.d}<br><small style="color:#64748b">${d.w}</small></th>`);
+      html += '</tr></thead><tbody>';
+
+      filtered.forEach(emp => {
+        html += `<tr><td class="sticky-col"><strong>${emp.name}</strong><br><small style="color:#64748b">${emp.id}</small></td>`;
+        emp.shifts.forEach((cell, dIdx) => {
+          const sel = selectedCells.has(`${emp.idx}:${dIdx}`) ? 'selected' : '';
+          const label = cell.s === 'empty' ? '---' : `${cellIcon(cell.s)} ${cell.c}`;
+          const sub = cell.s === 'pending' ? `→${cell.req}` : (cell.s === 'approved' ? `gốc ${cell.orig}` : '');
+          html += `<td><button class="cell-btn ${cell.s} ${sel}" onclick="onCellClick(${emp.idx},${dIdx})"><span>${label}</span>${sub ? `<span class="cell-sub">${sub}</span>` : ''}</button></td>`;
+        });
+        html += '</tr>';
+      });
+      html += '</tbody>';
+      document.getElementById('rosterTable').innerHTML = html;
+
+      let mHtml = '';
+      filtered.forEach(emp => {
+        mHtml += `<div class="emp-card"><strong>${emp.name}</strong> <small style="color:#64748b">(${emp.id})</small><div class="day-strip">`;
+        emp.shifts.forEach((cell, dIdx) => {
+          const sel = selectedCells.has(`${emp.idx}:${dIdx}`) ? 'selected' : '';
+          const label = cell.s === 'empty' ? '---' : `${cellIcon(cell.s)} ${cell.c}`;
+          mHtml += `<div class="day-chip"><small>${days[dIdx].d} (${days[dIdx].w})</small><button class="cell-btn ${cell.s} ${sel}" onclick="onCellClick(${emp.idx},${dIdx})">${label}</button></div>`;
+        });
+        mHtml += '</div></div>';
+      });
+      document.getElementById('mobileCards').innerHTML = mHtml;
+    }
+
+    renderRoster();
+  </script>
+</body>
+</html>

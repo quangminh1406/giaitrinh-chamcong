@@ -1,0 +1,42 @@
+# Laravel / PHP
+/vendor/
+/node_modules/
+/public/hot
+/public/storage
+/storage/*.key
+/storage/logs/*.log
+/storage/framework/cache/data/*
+/storage/framework/sessions/*
+/storage/framework/views/*
+/storage/app/private/*
+!/storage/app/private/.gitkeep
+
+# Moi truong & Bi mat (KHONG BAO GIO DAY LEN GITHUB)
+.env
+.env.*
+!.env.example
+
+# Du lieu nhay cam / Bao cao may chu / File Excel that
+scripts/server-env-report.txt
+poc/excel-patch/input/*.xlsx
+!poc/excel-patch/input/sample_DLVT_realistic.xlsx
+poc/excel-patch/output/*
+!poc/excel-patch/output/.gitkeep
+
+# Goi dong goi release & Backup
+/releases/
+/backups/
+*.sql
+*.zip
+
+# IDE & OS
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+*.log
+.phpunit.result.cache
+Homestead.json
+Homestead.yaml
+npm-debug.log
+yarn-error.log

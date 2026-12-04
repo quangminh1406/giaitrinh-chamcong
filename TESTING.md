@@ -1,0 +1,68 @@
+# KIỂM THỬ VÀ NGHIỆM THU (TESTING)
+
+Tài liệu này quản lý chiến lược kiểm thử, bộ kịch bản kiểm thử theo từng giai đoạn và nhật ký kết quả chạy test thực tế.
+
+> **Quy tắc:** Không đánh dấu một chức năng hay giai đoạn là hoàn thành nếu chưa có kiểm thử chạy và đạt.
+
+---
+
+## 1. Chiến lược kiểm thử
+
+| Lớp kiểm thử | Công cụ | Phạm vi |
+|---|---|---|
+| **Unit Test** | PHPUnit | Máy trạng thái giải trình, quy tắc nghiệp vụ (ô trống, ca mới ≠ ca cũ, hạn), `ExcelXmlPatcher`, phân tích header Excel |
+| **Feature Test** | PHPUnit / Laravel HTTP Test | Đăng nhập, 2FA, phân quyền & chống IDOR (đổi ID URL), luồng gửi → duyệt → từ chối → gửi lại → rút, khóa lạc quan/đồng thời, upload kỳ chồng lấn |
+| **Excel Integrity Test** | `verify_poc.php` + PHPUnit + **Microsoft Excel thật trên Windows** | Kiểm tra XML well-formed, bảo toàn byte-for-byte `connections.xml`, `customXml`, `ctrlProps`, Form Control trong VML, diff đúng các ô sửa, mở bằng Excel không báo lỗi repair |
+| **Security Test** | Checklist + Feature Test | IDOR chéo nhà hàng, truy cập trực tiếp ảnh/Excel qua URL, upload file giả mạo MIME, XSS/CSRF, brute-force rate limit |
+| **UI / Device Test** | PC Chrome/Edge, iPad Safari, iPhone/Android | Lịch ca dạng bảng/thẻ, side sheet/bottom sheet, chụp ảnh & nén trên điện thoại, chạm ≥ 44px |
+| **Deployment Smoke Test** | Checklist sau triển khai | Kiểm tra cả website mới **và** xác nhận IC Checklist không bị ảnh hưởng |
+
+---
+
+## 2. Kết quả kiểm thử Giai đoạn 0 (Ngày 04/12/2026)
+
+### 2.1. Kiểm tra cú pháp Script kiểm tra máy chủ
+- **Lệnh:** `[System.Management.Automation.Language.Parser]::ParseFile('D:\giaitrinh-chamcong\scripts\check-server-env.ps1', ...)`
+- **Kết quả:** `SYNTAX_OK` (tương thích Windows PowerShell 5.1 trên Windows Server 2016).
+
+### 2.2. Kiểm chứng POC xử lý Excel (`poc/excel-patch/`)
+- **Môi trường chạy:** PHP 8.2.4 (XAMPP Win64), extensions `zip`, `dom`, `xml`, `mbstring`.
+- **File đầu vào:** `poc/excel-patch/input/sample_DLVT_realistic.xlsx` (mô phỏng sát Phụ lục A: sheet `Vân tay`, merge `E1:U1`, header dòng 2, 31 cột ngày, freeze pane `H3`, dòng lỗi `#N/A` + công thức rác, `connections.xml`, `customXml/item1.xml`, `ctrlProps/ctrlProp1.xml`, `vmlDrawing1.vml` chứa Form Control Button, `calcChain.xml`).
+- **Tốc độ xử lý:**
+  - Chế độ Full (giá trị + tô màu + comment hợp nhất VML): **58.2 ms**.
+  - Chế độ Fallback (giá trị + tô màu + sheet `Lịch sử điều chỉnh`, không sửa VML): **54.2 ms**.
+
+| # | Kịch bản kiểm chứng tự động (`verify_poc.php`) | Kết quả |
+|---|---|---|
+| TC-P0-01 | Đọc động sheet `Vân tay`, nhận diện header dòng 2, ánh xạ 31 cột ngày, lọc dòng `#N/A` | **PASS** |
+| TC-P0-02 | Toàn bộ XML/RELS/VML trong file xuất chế độ FULL đều hợp lệ (well-formed) | **PASS** |
+| TC-P0-03 | Bảo toàn byte-for-byte (SHA-256) `xl/ctrlProps/ctrlProp1.xml` | **PASS** |
+| TC-P0-04 | Bảo toàn byte-for-byte (SHA-256) `xl/connections.xml` (Power Query) | **PASS** |
+| TC-P0-05 | Bảo toàn byte-for-byte (SHA-256) `xl/calcChain.xml` | **PASS** |
+| TC-P0-06 | Bảo toàn byte-for-byte (SHA-256) `customXml/item1.xml` | **PASS** |
+| TC-P0-07 | Form Control Button gốc (`ObjectType="Button"`) trong `vmlDrawing1.vml` còn nguyên vẹn | **PASS** |
+| TC-P0-08 | Thêm đủ 3 shape Note (`ObjectType="Note"`) cho 3 comment mới không trùng `spid` | **PASS** |
+| TC-P0-09 | Tạo `xl/comments1.xml` hợp lệ và có đủ comment cho 3 ô `E3`, `E4`, `E5` | **PASS** |
+| TC-P0-10 | So sánh toàn bộ ô: 0 ô ngoài danh sách patch bị thay đổi giá trị hoặc style | **PASS** |
+| TC-P0-11 | 3 ô patch (`E3`, `E4`, `E5`) nhận đúng giá trị mới và style tô màu nhân bản riêng | **PASS** |
+| TC-P0-12 | Thứ tự thẻ con trong `<worksheet>` tuân thủ đúng chuẩn ECMA-376 | **PASS** |
+| TC-P0-13 | Chế độ Fallback: toàn bộ XML hợp lệ, `vmlDrawing1.vml` giữ nguyên 100% từng byte, tạo thành công sheet `Lịch sử điều chỉnh` | **PASS** |
+| **Tổng** | **22/22 assertions** | **PASS (0 FAIL)** |
+
+### 2.3. Kiểm thử thủ công còn chờ thực hiện (người dùng xác nhận GĐ 0)
+- [ ] **TC-P0-MANUAL-01:** Chạy `poc\excel-patch\run_poc.bat "input\DLVT_từ_1_11_đến_hết_17_11.xlsx"` trên file Excel thật của công ty.
+- [ ] **TC-P0-MANUAL-02:** Mở cả 2 file output (`*_patched_full.xlsx` và `*_patched_fallback_audit.xlsx`) bằng **Microsoft Excel trên Windows**, xác nhận:
+  1. Không hiện hộp thoại cảnh báo sửa file ("We found a problem with some content...").
+  2. Màu tô 3 trạng thái hiển thị rõ ràng, không mất viền/font gốc.
+  3. Di chuột vào ô có comment hiện đúng nội dung tiếng Việt có dấu (bản `full`), và sheet `Lịch sử điều chỉnh` đọc tốt (bản `fallback`).
+  4. Freeze pane `H3`, tiêu đề gộp `E1:U1`, Form Control và Power Query gốc còn nguyên.
+
+---
+
+## 3. Kế hoạch kiểm thử các giai đoạn tiếp theo
+
+- **Giai đoạn 1 (`v0.1.0`):** Auth, 2FA, RBAC, IDOR test (user nhà hàng A thử gọi URL nhà hàng B → `403`), Upload Excel thật (~1.100 dòng), lọc dòng lỗi, kỳ chồng lấn (không ghi đè ô `approved`), hiển thị lịch ca PC & Mobile.
+- **Giai đoạn 2 (`v0.2.0`):** Ô trống bị chặn ở cả UI và POST API, giải trình 1 ô & nhiều ô, nén ảnh client + xóa EXIF server, truy cập ảnh trái phép → `403`, rút giải trình, hết hạn bị chặn, 2 tab cùng gửi (khóa lạc quan).
+- **Giai đoạn 3 (`v0.3.0`):** Duyệt cập nhật `current_code`, từ chối thiếu lý do bị chặn, gửi lại vòng 2–3 giữ nguyên lịch sử vòng 1, HR duyệt đúng lúc nhà hàng rút (race condition test), HR sửa trực tiếp, thông báo đúng cài đặt từng user, Audit Log đầy đủ.
+- **Giai đoạn 4 (`v0.4.0`):** Độ chính xác số liệu báo cáo, xuất Excel giữ form gốc với nhiều nhà hàng/nhiều ô, cảnh báo xuất tạm khi còn ô `pending`.
+- **Giai đoạn 5 (`v1.0.0`):** UAT thí điểm với 2–3 nhà hàng + HR, backup & khôi phục thử, rà soát bảo mật và xác nhận IC Checklist vận hành bình thường.
