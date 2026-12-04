@@ -3,8 +3,23 @@
 Hệ thống web nội bộ giúp **bộ phận Nhân sự (HR)** và **các nhà hàng** phối hợp kiểm tra dữ liệu vân tay/chấm công, gửi giải trình (kèm ảnh bằng chứng tùy chọn), xét duyệt nhiều vòng, theo dõi báo cáo và **xuất lại file Excel đúng định dạng gốc** (tô màu + ghi chú ô đã sửa).
 
 - **Phong cách tham chiếu:** IC Checklist (giao diện rõ ràng, thao tác nhanh ≤ 3 chạm, tối ưu PC / iPad / Mobile).
-- **Hạ tầng triển khai thực tế:** Máy chủ **Windows Server 2016 + XAMPP** (chạy độc lập hoàn toàn với website IC Checklist đang vận hành).
-- **Trạng thái hiện tại:** Hoàn thành **Giai đoạn 0** (`v0.0.1-phase0` — Phân tích, thiết kế, script kiểm tra máy chủ, wireframe và POC xử lý Excel). **Chưa phát triển module nghiệp vụ — chờ xác nhận thiết kế và kết quả kiểm tra môi trường máy chủ.**
+- **Hạ tầng triển khai thực tế:** Máy chủ **Windows Server 2016 + XAMPP** (chạy độc lập tại `C:\xampp\htdocs\giaitrinh-chamcong\`, không ảnh hưởng `iccheck`).
+- **Trạng thái hiện tại:** Hoàn thành **Giai đoạn 1 (`v0.1.0`)** — Nền tảng Laravel 12 + Livewire 3 + Bootstrap 5.3, Auth & 2FA TOTP, Phân quyền RBAC & Phạm vi nhà hàng (chống IDOR), Danh mục, Upload & Xem trước Excel (xử lý chồng lấn, bảo vệ ô đã duyệt), Lịch ca PC/iPad/Mobile, Nhật ký Audit Log bất biến, và bộ đóng gói `releases/v0.1.0/`.
+
+---
+
+## 0. Chạy thử nhanh trên máy cục bộ (`http://localhost:8800`)
+
+1. Nhấp đúp **[start-local.bat](file:///D:/giaitrinh-chamcong/start-local.bat)** — khởi chạy Laravel tại `http://localhost:8800` và tự mở trình duyệt (đã seed sẵn 1 kỳ vân tay mẫu gồm 50 nhân viên / 4 nhà hàng).
+2. Tài khoản thử nghiệm local:
+   - **Admin:** `admin` / `Admin@123456`
+   - **HR:** `hr` / `Hr@123456`
+   - **Nhà hàng 1 (phụ trách 2 điểm WL05 & WL01):** `nhahang1` / `Nhahang@123`
+   - **Nhà hàng 2 (chỉ phụ trách KBF05-HN.15):** `nhahang2` / `Nhahang@123`
+3. Chạy bộ kiểm thử tự động PHPUnit:
+   ```bat
+   C:\xampp\php\php.exe artisan test
+   ```
 
 ---
 

@@ -1,0 +1,10 @@
+{
+  "name": "Quản lý và Giải trình Ca làm việc",
+  "short_name": "Giải trình Ca",
+  "start_url": "/dashboard",
+  "display": "standalone",
+  "background_color": "#f4f6f9",
+  "theme_color": "#0f172a",
+  "lang": "vi",
+  "description": "Hệ thống quản lý dữ liệu vân tay và giải trình ca làm việc cho HR và Nhà hàng"
+}

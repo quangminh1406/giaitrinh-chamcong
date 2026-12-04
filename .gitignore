@@ -1,6 +1,9 @@
 # Laravel / PHP
 /vendor/
 /node_modules/
+/.tools/
+/.tmp-laravel/
+/database/*.sqlite
 /public/hot
 /public/storage
 /storage/*.key

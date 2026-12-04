@@ -59,7 +59,24 @@ Tài liệu này quản lý chiến lược kiểm thử, bộ kịch bản ki�
 
 ---
 
-## 3. Kế hoạch kiểm thử các giai đoạn tiếp theo
+## 3. Kết quả kiểm thử Giai đoạn 1 (`v0.1.0` — Ngày 04/12/2026)
+
+- **Lệnh chạy:** `C:\xampp\php\php.exe artisan test`
+- **Môi trường:** PHP 8.2.4 (XAMPP Win64), Laravel 12.75.0, Livewire 3.8.13, PhpSpreadsheet 2.4.10, SQLite in-memory.
+- **Kết quả tổng:** **13/13 PASS (92 assertions, 0 FAIL, 34.83s)**.
+
+| Nhóm kiểm thử | Test Case | Kết quả |
+|---|---|---|
+| `Tests\Unit\TotpServiceTest` | Sinh Base32 secret, mã 6 số RFC 6238, kiểm chứng dung sai ±30s, URI `otpauth://`, render QR SVG | **PASS** |
+| `Tests\Unit\AuditLogImmutabilityTest` | Chặn tuyệt đối thao tác `update` và `delete` trên `audit_logs` (ném `LogicException`) | **PASS** |
+| `Tests\Feature\AuthAndSecurityTest` | Đăng nhập email/username, chặn tài khoản bị khóa, khóa tạm sau 5 lần sai, ép đổi mật khẩu lần đầu, 2FA bắt buộc cho Admin/HR + challenge OTP, cấu hình kênh thông báo cá nhân (tắt cả 2 kênh) | **PASS** |
+| `Tests\Feature\RbacAndIdorTest` | Phân quyền 3 vai trò Admin/HR/Nhà hàng; **Chống IDOR:** user Nhà hàng A đổi URL sang Nhà hàng B nhận `403 Forbidden`; kiểm tra Query Scope `accessibleBy()` | **PASS** |
+| `Tests\Feature\ExcelImportAndOverlapTest` | Upload file mẫu mô phỏng Phụ lục A (50 NV, 4 nhà hàng, 2 dòng lỗi `#N/A`), lưu file gốc ngoài `public/`, tải CSV lỗi có BOM, nhập kỳ & tự tạo mã ca/nhà hàng/nhân viên, phát hiện trùng SHA-256, chồng lấn `update_ok` **tuyệt đối không ghi đè ô `approved`**, cập nhật đổi tên nhân viên kèm Audit Log | **PASS** |
+| `Tests\Feature\ExampleTest` | Chuyển hướng `/` sang `/login` khi chưa đăng nhập | **PASS** |
+
+---
+
+## 4. Kế hoạch kiểm thử các giai đoạn tiếp theo
 
 - **Giai đoạn 1 (`v0.1.0`):** Auth, 2FA, RBAC, IDOR test (user nhà hàng A thử gọi URL nhà hàng B → `403`), Upload Excel thật (~1.100 dòng), lọc dòng lỗi, kỳ chồng lấn (không ghi đè ô `approved`), hiển thị lịch ca PC & Mobile.
 - **Giai đoạn 2 (`v0.2.0`):** Ô trống bị chặn ở cả UI và POST API, giải trình 1 ô & nhiều ô, nén ảnh client + xóa EXIF server, truy cập ảnh trái phép → `403`, rút giải trình, hết hạn bị chặn, 2 tab cùng gửi (khóa lạc quan).

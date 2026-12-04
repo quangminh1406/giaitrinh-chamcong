@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <title>@yield('title', 'Quản lý & Giải trình Ca làm việc')</title>
+    <link rel="manifest" href="{{ asset('manifest.json') }}">
+    <link rel="stylesheet" href="{{ asset('vendor/bootstrap/bootstrap.min.css') }}">
+    <link rel="stylesheet" href="{{ asset('vendor/bootstrap-icons/bootstrap-icons.min.css') }}">
+    <link rel="stylesheet" href="{{ asset('css/app.css') }}">
+    @livewireStyles
+</head>
+<body>
+@php($currentUser = auth()->user())
+<div class="app-shell">
+    <!-- Sidebar (PC & iPad rail) -->
+    <aside class="app-sidebar">
+        <div class="brand-box">
+            <i class="bi bi-calendar2-check-fill text-primary fs-5"></i>
+            <span class="brand-text">Giải trình Ca <span class="badge bg-primary ms-1" style="font-size:10px;">v0.1</span></span>
+        </div>
+
+        <nav class="mt-2 flex-grow-1">
+            <a href="{{ route('dashboard') }}" class="nav-link {{ request()->routeIs('dashboard') ? 'active' : '' }}" title="Trang chủ">
+                <i class="bi bi-speedometer2"></i><span class="nav-label">Trang chủ</span>
+            </a>
+
+            <a href="{{ route('roster.index') }}" class="nav-link {{ request()->routeIs('roster.*') ? 'active' : '' }}" title="Lịch ca làm việc">
+                <i class="bi bi-table"></i><span class="nav-label">Lịch ca làm việc</span>
+            </a>
+
+            @if($currentUser->isHrOrAdmin())
+                <div class="nav-section">Nghiệp vụ HR</div>
+                <a href="{{ route('periods.index') }}" class="nav-link {{ request()->routeIs('periods.*') ? 'active' : '' }}" title="Kỳ dữ liệu & Upload Excel">
+                    <i class="bi bi-file-earmark-spreadsheet"></i><span class="nav-label">Kỳ dữ liệu & Excel</span>
+                </a>
+                <a href="{{ route('admin.restaurants.index') }}" class="nav-link {{ request()->routeIs('admin.restaurants.*') ? 'active' : '' }}" title="Danh mục nhà hàng">
+                    <i class="bi bi-shop"></i><span class="nav-label">Nhà hàng</span>
+                </a>
+                <a href="{{ route('admin.employees.index') }}" class="nav-link {{ request()->routeIs('admin.employees.*') ? 'active' : '' }}" title="Danh mục nhân viên">
+                    <i class="bi bi-people"></i><span class="nav-label">Nhân viên</span>
+                </a>
+                <a href="{{ route('admin.shift-codes.index') }}" class="nav-link {{ request()->routeIs('admin.shift-codes.*') ? 'active' : '' }}" title="Danh mục loại ca">
+                    <i class="bi bi-tags"></i><span class="nav-label">Danh mục loại ca</span>
+                </a>
+                <a href="{{ route('admin.audit.index') }}" class="nav-link {{ request()->routeIs('admin.audit.*') ? 'active' : '' }}" title="Nhật ký thao tác">
+                    <i class="bi bi-journal-text"></i><span class="nav-label">Nhật ký hệ thống</span>
+                </a>
+            @endif
+
+            @if($currentUser->isAdmin())
+                <div class="nav-section">Quản trị</div>
+                <a href="{{ route('admin.users.index') }}" class="nav-link {{ request()->routeIs('admin.users.*') ? 'active' : '' }}" title="Tài khoản & phân quyền">
+                    <i class="bi bi-shield-lock"></i><span class="nav-label">Tài khoản & Phân quyền</span>
+                </a>
+            @endif
+
+            <div class="nav-section">Cá nhân</div>
+            <a href="{{ route('profile.show') }}" class="nav-link {{ request()->routeIs('profile.show') ? 'active' : '' }}" title="Hồ sơ cá nhân">
+                <i class="bi bi-person-circle"></i><span class="nav-label">Hồ sơ & Bảo mật</span>
+            </a>
+            <a href="{{ route('profile.notifications') }}" class="nav-link {{ request()->routeIs('profile.notifications*') ? 'active' : '' }}" title="Cài đặt thông báo">
+                <i class="bi bi-bell"></i><span class="nav-label">Cài đặt thông báo</span>
+            </a>
+        </nav>
+
+        <div class="p-3 border-top border-secondary border-opacity-25">
+            <form method="POST" action="{{ route('logout') }}">
+                @csrf
+                <button type="submit" class="btn btn-outline-light btn-sm w-100 d-flex align-items-center justify-content-center gap-2">
+                    <i class="bi bi-box-arrow-right"></i><span class="nav-label">Đăng xuất</span>
+                </button>
+            </form>
+        </div>
+    </aside>
+
+    <!-- Main area -->
+    <div class="app-main">
+        <header class="app-topbar">
+            <div class="d-flex align-items-center gap-2">
+                <h1 class="h6 mb-0 fw-bold text-dark">@yield('page_title', 'Trang chủ')</h1>
+            </div>
+            <div class="d-flex align-items-center gap-2">
+                <span class="badge bg-light text-dark border d-none d-sm-inline-flex align-items-center gap-1 px-2 py-2">
+                    <i class="bi bi-person-badge text-primary"></i>
+                    {{ $currentUser->name }}
+                    <span class="text-muted">({{ $currentUser->roleLabel() }})</span>
+                </span>
+                <div class="dropdown">
+                    <button class="btn btn-outline-secondary btn-sm dropdown-toggle" data-bs-toggle="dropdown">
+                        <i class="bi bi-gear"></i>
+                    </button>
+                    <ul class="dropdown-menu dropdown-menu-end">
+                        <li><a class="dropdown-item" href="{{ route('profile.show') }}"><i class="bi bi-person me-2"></i>Hồ sơ cá nhân</a></li>
+                        <li><a class="dropdown-item" href="{{ route('profile.password') }}"><i class="bi bi-key me-2"></i>Đổi mật khẩu</a></li>
+                        <li><a class="dropdown-item" href="{{ route('profile.two-factor') }}"><i class="bi bi-shield-check me-2"></i>Xác thực 2 lớp (2FA)</a></li>
+                        <li><a class="dropdown-item" href="{{ route('profile.notifications') }}"><i class="bi bi-bell me-2"></i>Cài đặt thông báo</a></li>
+                        <li><hr class="dropdown-divider"></li>
+                        <li>
+                            <form method="POST" action="{{ route('logout') }}">
+                                @csrf
+                                <button class="dropdown-item text-danger" type="submit"><i class="bi bi-box-arrow-right me-2"></i>Đăng xuất</button>
+                            </form>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </header>
+
+        <main class="app-content">
+            @if(session('success'))
+                <div class="alert alert-success alert-dismissible fade show d-flex align-items-center gap-2" role="alert">
+                    <i class="bi bi-check-circle-fill"></i>
+                    <div>{{ session('success') }}</div>
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+            @endif
+
+            @if(session('warning'))
+                <div class="alert alert-warning alert-dismissible fade show d-flex align-items-center gap-2" role="alert">
+                    <i class="bi bi-exclamation-triangle-fill"></i>
+                    <div>{{ session('warning') }}</div>
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+            @endif
+
+            @if($errors->any())
+                <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                    <div class="fw-semibold mb-1"><i class="bi bi-x-circle-fill me-1"></i>Vui lòng kiểm tra lại thông tin:</div>
+                    <ul class="mb-0 ps-3">
+                        @foreach($errors->all() as $error)
+                            <li>{{ $error }}</li>
+                        @endforeach
+                    </ul>
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+            @endif
+
+            @yield('content')
+        </main>
+    </div>
+</div>
+
+<!-- Mobile bottom navigation -->
+<nav class="mobile-bottom-nav">
+    <a href="{{ route('dashboard') }}" class="{{ request()->routeIs('dashboard') ? 'active' : '' }}">
+        <i class="bi bi-house"></i><span>Trang chủ</span>
+    </a>
+    <a href="{{ route('roster.index') }}" class="{{ request()->routeIs('roster.*') ? 'active' : '' }}">
+        <i class="bi bi-calendar3"></i><span>Lịch ca</span>
+    </a>
+    @if($currentUser->isHrOrAdmin())
+        <a href="{{ route('periods.index') }}" class="{{ request()->routeIs('periods.*') ? 'active' : '' }}">
+            <i class="bi bi-file-earmark-spreadsheet"></i><span>Kỳ DL</span>
+        </a>
+    @endif
+    <a href="{{ route('profile.show') }}" class="{{ request()->routeIs('profile.*') ? 'active' : '' }}">
+        <i class="bi bi-person"></i><span>Tài khoản</span>
+    </a>
+</nav>
+
+<script src="{{ asset('vendor/bootstrap/bootstrap.bundle.min.js') }}"></script>
+@livewireScripts
+</body>
+</html>

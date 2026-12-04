@@ -1,0 +1,21 @@
+# Lop bao ve kep khi dat Laravel tai C:\xampp\htdocs\giaitrinh-chamcong\
+# Khuyen nghi: Apache VirtualHost tro DocumentRoot thang vao /public
+# Neu truy cap qua subfolder URL, file nay chan tuyet doi truy cap .env, storage, vendor, app...
+
+Options -Indexes
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+
+    # Chan tuyet doi cac file & thu muc nhay cam
+    RewriteRule ^(\.env|\.git|artisan|composer\.(json|lock)|phpunit\.xml|package\.json) - [F,L,NC]
+    RewriteRule ^(app|bootstrap|config|database|resources|routes|storage|tests|vendor|scripts|poc|docs|releases|\.tools)(/|$) - [F,L,NC]
+
+    # Chuyen tiep cac request hop le vao thu muc public/
+    RewriteCond %{REQUEST_URI} !^/public/
+    RewriteRule ^(.*)$ public/$1 [L]
+</IfModule>
+
+<FilesMatch "^\.">
+    Require all denied
+</FilesMatch>
