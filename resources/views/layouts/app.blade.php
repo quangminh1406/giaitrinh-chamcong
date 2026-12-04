@@ -18,7 +18,7 @@
     <aside class="app-sidebar">
         <div class="brand-box">
             <i class="bi bi-calendar2-check-fill text-primary fs-5"></i>
-            <span class="brand-text">Giải trình Ca <span class="badge bg-primary ms-1" style="font-size:10px;">v0.1</span></span>
+            <span class="brand-text">Giải trình Ca <span class="badge bg-primary ms-1" style="font-size:10px;">v0.2</span></span>
         </div>
 
         <nav class="mt-2 flex-grow-1">
@@ -28,6 +28,10 @@
 
             <a href="{{ route('roster.index') }}" class="nav-link {{ request()->routeIs('roster.*') ? 'active' : '' }}" title="Lịch ca làm việc">
                 <i class="bi bi-table"></i><span class="nav-label">Lịch ca làm việc</span>
+            </a>
+
+            <a href="{{ route('explanations.mine') }}" class="nav-link {{ request()->routeIs('explanations.*') ? 'active' : '' }}" title="Danh sách giải trình">
+                <i class="bi bi-chat-square-text"></i><span class="nav-label">{{ $currentUser->isRestaurant() ? 'Giải trình của tôi' : 'Danh sách giải trình' }}</span>
             </a>
 
             @if($currentUser->isHrOrAdmin())
@@ -150,6 +154,9 @@
     <a href="{{ route('roster.index') }}" class="{{ request()->routeIs('roster.*') ? 'active' : '' }}">
         <i class="bi bi-calendar3"></i><span>Lịch ca</span>
     </a>
+    <a href="{{ route('explanations.mine') }}" class="{{ request()->routeIs('explanations.*') ? 'active' : '' }}">
+        <i class="bi bi-chat-square-text"></i><span>Giải trình</span>
+    </a>
     @if($currentUser->isHrOrAdmin())
         <a href="{{ route('periods.index') }}" class="{{ request()->routeIs('periods.*') ? 'active' : '' }}">
             <i class="bi bi-file-earmark-spreadsheet"></i><span>Kỳ DL</span>
@@ -160,7 +167,23 @@
     </a>
 </nav>
 
+<!-- Modal Zoom Anh Bang Chung -->
+<div class="modal fade" id="gtImageZoomModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content">
+            <div class="modal-header py-2">
+                <h6 class="modal-title fw-bold">Ảnh bằng chứng</h6>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body text-center bg-dark p-2">
+                <img src="" alt="Ảnh bằng chứng" class="img-fluid rounded" style="max-height: 78vh;">
+            </div>
+        </div>
+    </div>
+</div>
+
 <script src="{{ asset('vendor/bootstrap/bootstrap.bundle.min.js') }}"></script>
+<script src="{{ asset('js/explanation-helper.js') }}"></script>
 @livewireScripts
 </body>
 </html>

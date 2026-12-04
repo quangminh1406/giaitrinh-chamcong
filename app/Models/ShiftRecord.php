@@ -6,6 +6,8 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class ShiftRecord extends Model
 {
@@ -64,6 +66,21 @@ class ShiftRecord extends Model
     public function restaurant(): BelongsTo
     {
         return $this->belongsTo(Restaurant::class);
+    }
+
+    public function explanations(): HasMany
+    {
+        return $this->hasMany(Explanation::class)->orderByDesc('id');
+    }
+
+    public function openExplanation(): HasOne
+    {
+        return $this->hasOne(Explanation::class)->whereNotNull('open_lock_key');
+    }
+
+    public function latestExplanation(): HasOne
+    {
+        return $this->hasOne(Explanation::class)->latestOfMany('id');
     }
 
     public function scopeAccessibleBy(Builder $query, User $user): Builder

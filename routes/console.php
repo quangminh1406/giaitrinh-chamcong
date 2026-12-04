@@ -1,8 +1,6 @@
 <?php
 
-use Illuminate\Foundation\Inspiring;
-use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Schedule;
 
-Artisan::command('inspire', function () {
-    $this->comment(Inspiring::quote());
-})->purpose('Display an inspiring quote');
+// Chay dinh ky moi 5 phut: tu dong dong nha hang qua han va chuyen giai trinh chua duyet qua han sang EXPIRED
+Schedule::command('shift:expire-overdue')->everyFiveMinutes()->withoutOverlapping();

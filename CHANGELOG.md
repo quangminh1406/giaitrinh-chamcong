@@ -4,6 +4,38 @@ Mọi thay đổi đáng chú ý của dự án được ghi nhận tại đây 
 
 ---
 
+## [v0.2.0] - 2026-12-04 (Giai đoạn 2: Giải trình 1 & nhiều ô, Ảnh bằng chứng 2 lớp, Hạn giải trình, Rút/Gửi lại & Lưu nháp)
+
+### Chức năng mới
+- **Module M6 — Giải trình ca làm việc:**
+  - Side Sheet trên PC (`440px`) tự chuyển sang Bottom Sheet trên Điện thoại (`88vh`) ngay trên màn hình Lịch ca.
+  - Chọn mã ca đúng với ô tìm kiếm nhanh + **gợi ý các mã ca dùng gần đây** (`localStorage`), danh mục mở lấy từ `shift_codes`.
+  - Nhập lý do kèm **mẫu lý do gợi ý nhanh** lấy từ bảng `settings`.
+  - **Chế độ Chọn nhiều ô:** cho phép nhà hàng chọn nhiều ô `OK` cùng lúc để gửi chung 1 lý do và bộ ảnh bằng chứng (gom nhóm bằng `group_key` ULID).
+  - **Lưu nháp tự động (`localStorage`):** tự khôi phục nội dung đang nhập nếu mất mạng hoặc đóng nhầm, xóa nháp sau khi gửi thành công.
+  - **Rút giải trình** khi đang `pending` (ô trở về `ok`, mở khóa `open_lock_key = null`).
+  - **Gửi bổ sung nhiều vòng (`resubmit`):** tạo vòng `n+1` mới trong `explanation_rounds`, bảo toàn nguyên vẹn lịch sử vòng cũ và lý do từ chối của HR.
+  - **Khóa đồng thời & toàn vẹn:** `SELECT ... FOR UPDATE` + khóa lạc quan (`version`) + ràng buộc tầng DB `open_lock_key UNIQUE` đảm bảo mỗi ô có tối đa 1 giải trình đang mở; chặn giải trình ô trống và chặn `ca mới == ca hiện tại`.
+- **Xử lý ảnh bằng chứng 2 lớp (không bắt buộc, 0–5 ảnh):**
+  - Phía trình duyệt (`public/js/explanation-helper.js`): hỗ trợ chụp trực tiếp (`capture="environment"`) hoặc chọn thư viện, nén tự động bằng HTML5 Canvas (≤ 1600px, JPEG 75%), hiển thị dung lượng trước/sau nén, thanh tiến độ upload XHR.
+  - Phía máy chủ (`EvidenceImageService`): kiểm tra MIME thật bằng `finfo::buffer()` (chặn file giả mạo đuôi), xoay đúng chiều theo EXIF rồi mã hóa lại bằng PHP GD để **xóa sạch EXIF**, tạo thumbnail `320px`, lưu **ngoài `public/`** (`storage/app/private/evidence/YYYY/MM/<uuid>`).
+  - Phục vụ ảnh bảo mật qua `GET /evidence/{id}` & `/thumb` có kiểm tra `EvidenceFilePolicy` (chống IDOR) và ghi `AuditLog`, kèm hộp thoại phóng to ảnh (Zoom Modal).
+- **Hạn giải trình & Tự động đóng hạn:**
+  - `DeadlineGuardService` kiểm tra hạn theo nhà hàng (`period_restaurants.deadline ?? periods.default_deadline`) và trạng thái kỳ/nhà hàng.
+  - Lệnh định kỳ `php artisan shift:expire-overdue` (chạy mỗi 5 phút qua `routes/console.php` Scheduler) tự động chuyển giải trình quá hạn sang `expired` và khóa nhà hàng quá hạn; hỗ trợ gửi lại ngay khi HR gia hạn riêng.
+- **Giao diện Nhà hàng nâng cấp:**
+  - Trang **Giải trình của tôi** (`/my-explanations`) có lọc theo trạng thái, kỳ, nhà hàng, nhân viên.
+  - Trang **Chi tiết giải trình** (`/explanations/{id}`) hiển thị dòng thời gian nhiều vòng, bộ ảnh zoom, danh sách các ô gửi chung nhóm (`group_key`), thao tác rút/bổ sung trực tiếp.
+  - Dashboard Nhà hàng liên kết thẳng tới danh sách *Chờ duyệt / Bị từ chối cần bổ sung / Đã duyệt*.
+
+### Database migration mới
+- `2026_12_04_000004_create_explanations_and_evidence_tables.php` (`explanations` có cột `open_lock_key UNIQUE`, `explanation_rounds`, `evidence_files`).
+
+### Kết quả kiểm thử
+- PHPUnit toàn hệ thống: **17/17 PASS (150 assertions, 0 FAIL)**.
+
+---
+
 ## [v0.1.1] - 2026-12-04 (Chuyển cổng local 6600 & Bổ sung bộ BAT triển khai an toàn từ GitHub)
 
 ### Thay đổi & Bổ sung

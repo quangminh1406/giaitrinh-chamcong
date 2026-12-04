@@ -42,22 +42,28 @@
                 </div>
             </div>
             <div class="col-6 col-md-3">
-                <div class="kpi-card">
-                    <div class="text-muted small">Ô chờ HR duyệt</div>
-                    <div class="fs-3 fw-bold text-warning">{{ $shiftStats['pending'] ?? 0 }}</div>
-                </div>
+                <a href="{{ route('explanations.mine', ['status' => 'pending']) }}" class="text-decoration-none">
+                    <div class="kpi-card">
+                        <div class="text-muted small">Ô chờ HR duyệt</div>
+                        <div class="fs-3 fw-bold text-warning">{{ $shiftStats['pending'] ?? 0 }}</div>
+                    </div>
+                </a>
             </div>
             <div class="col-6 col-md-3">
-                <div class="kpi-card">
-                    <div class="text-muted small">Bị từ chối cần bổ sung</div>
-                    <div class="fs-3 fw-bold text-danger">{{ $shiftStats['rejected'] ?? 0 }}</div>
-                </div>
+                <a href="{{ route('explanations.mine', ['status' => 'rejected']) }}" class="text-decoration-none">
+                    <div class="kpi-card {{ ($shiftStats['rejected'] ?? 0) > 0 ? 'border-danger bg-danger bg-opacity-10' : '' }}">
+                        <div class="text-muted small">Bị từ chối cần bổ sung</div>
+                        <div class="fs-3 fw-bold text-danger">{{ $shiftStats['rejected'] ?? 0 }}</div>
+                    </div>
+                </a>
             </div>
             <div class="col-6 col-md-3">
-                <div class="kpi-card">
-                    <div class="text-muted small">Đã duyệt</div>
-                    <div class="fs-3 fw-bold text-success">{{ $shiftStats['approved'] ?? 0 }}</div>
-                </div>
+                <a href="{{ route('explanations.mine', ['status' => 'approved']) }}" class="text-decoration-none">
+                    <div class="kpi-card">
+                        <div class="text-muted small">Đã duyệt</div>
+                        <div class="fs-3 fw-bold text-success">{{ $shiftStats['approved'] ?? 0 }}</div>
+                    </div>
+                </a>
             </div>
         </div>
 

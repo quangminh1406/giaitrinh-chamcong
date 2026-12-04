@@ -2,9 +2,13 @@
 
 namespace App\Providers;
 
+use App\Models\EvidenceFile;
+use App\Models\Explanation;
 use App\Models\Period;
 use App\Models\Restaurant;
 use App\Models\ShiftRecord;
+use App\Policies\EvidenceFilePolicy;
+use App\Policies\ExplanationPolicy;
 use App\Policies\PeriodPolicy;
 use App\Policies\RestaurantPolicy;
 use App\Policies\ShiftRecordPolicy;
@@ -30,5 +34,7 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(Period::class, PeriodPolicy::class);
         Gate::policy(Restaurant::class, RestaurantPolicy::class);
         Gate::policy(ShiftRecord::class, ShiftRecordPolicy::class);
+        Gate::policy(Explanation::class, ExplanationPolicy::class);
+        Gate::policy(EvidenceFile::class, EvidenceFilePolicy::class);
     }
 }

@@ -8,6 +8,8 @@ use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\TwoFactorController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\EvidenceController;
+use App\Http\Controllers\ExplanationController;
 use App\Http\Controllers\PeriodController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\RosterController;
@@ -44,6 +46,16 @@ Route::middleware(['auth', 'active'])->group(function () {
 Route::middleware(['auth', 'active', 'password.changed', '2fa'])->group(function () {
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
     Route::get('/roster', [RosterController::class, 'index'])->name('roster.index');
+
+    // Giai trinh & Anh bang chung (co kiem tra Policy chong IDOR)
+    Route::get('/my-explanations', [ExplanationController::class, 'myExplanations'])->name('explanations.mine');
+    Route::get('/explanations/{explanation}', [ExplanationController::class, 'show'])->name('explanations.show');
+    Route::post('/explanations', [ExplanationController::class, 'store'])->name('explanations.store');
+    Route::post('/explanations/{explanation}/resubmit', [ExplanationController::class, 'resubmit'])->name('explanations.resubmit');
+    Route::post('/explanations/{explanation}/withdraw', [ExplanationController::class, 'withdraw'])->name('explanations.withdraw');
+
+    Route::get('/evidence/{evidence}', [EvidenceController::class, 'show'])->name('evidence.show');
+    Route::get('/evidence/{evidence}/thumb', [EvidenceController::class, 'thumb'])->name('evidence.thumb');
 
     Route::get('/profile', [ProfileController::class, 'show'])->name('profile.show');
     Route::get('/profile/notification-settings', [ProfileController::class, 'notificationSettings'])->name('profile.notifications');

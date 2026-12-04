@@ -4,7 +4,7 @@ Hệ thống web nội bộ giúp **bộ phận Nhân sự (HR)** và **các nh�
 
 - **Phong cách tham chiếu:** IC Checklist (giao diện rõ ràng, thao tác nhanh ≤ 3 chạm, tối ưu PC / iPad / Mobile).
 - **Hạ tầng triển khai thực tế:** Máy chủ **Windows Server 2016 + XAMPP** (chạy độc lập tại `C:\xampp\htdocs\giaitrinh-chamcong\`, không ảnh hưởng `iccheck`).
-- **Trạng thái hiện tại:** Hoàn thành **Giai đoạn 1 (`v0.1.0`)** — Nền tảng Laravel 12 + Livewire 3 + Bootstrap 5.3, Auth & 2FA TOTP, Phân quyền RBAC & Phạm vi nhà hàng (chống IDOR), Danh mục, Upload & Xem trước Excel (xử lý chồng lấn, bảo vệ ô đã duyệt), Lịch ca PC/iPad/Mobile, Nhật ký Audit Log bất biến, và bộ đóng gói `releases/v0.1.0/`.
+- **Trạng thái hiện tại:** Hoàn thành **Giai đoạn 2 (`v0.2.0`)** — Toàn bộ nền tảng GĐ 1 + Module Giải trình 1 & nhiều ô (`group_key`), chọn ca tìm kiếm & gần đây, gợi ý mẫu lý do, lưu nháp tự động chống mất mạng, nén ảnh 2 lớp (Canvas client + GD/xóa EXIF server) lưu ngoài `public/`, kiểm tra hạn & tự động đóng hạn quá hạn (`shift:expire-overdue`), rút giải trình, gửi lại nhiều vòng, Dashboard Nhà hàng & Trang "Giải trình của tôi", và bộ đóng gói `releases/v0.2.0/`.
 
 ---
 

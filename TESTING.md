@@ -76,7 +76,21 @@ Tài liệu này quản lý chiến lược kiểm thử, bộ kịch bản ki�
 
 ---
 
-## 4. Kế hoạch kiểm thử các giai đoạn tiếp theo
+## 4. Kết quả kiểm thử Giai đoạn 2 (`v0.2.0` — Ngày 04/12/2026)
+
+- **Lệnh chạy:** `C:\xampp\php\php.exe artisan test`
+- **Kết quả tổng toàn hệ thống (GĐ 1 + GĐ 2):** **17/17 PASS (150 assertions, 0 FAIL)**.
+
+| Nhóm kiểm thử mới GĐ 2 | Test Case | Kết quả |
+|---|---|---|
+| `Tests\Feature\ExplanationWorkflowTest` | Gửi giải trình 1 ô không cần ảnh; chặn gửi trùng khi ô đang mở; rút giải trình khi `pending` giải phóng `open_lock_key`; gửi bổ sung vòng 2 bảo toàn nguyên vẹn vòng 1 | **PASS** |
+| `Tests\Feature\ExplanationWorkflowTest` | Gửi hàng loạt nhiều ô chung `group_key` ULID; chặn ô trống (`original_code = null`); chặn `ca mới == ca hiện tại`; chặn khóa lạc quan (`version` cũ); chặn HR gửi thay Nhà hàng (`403`) | **PASS** |
+| `Tests\Feature\ExplanationWorkflowTest` | Chặn gửi khi quá hạn; lệnh Scheduler `shift:expire-overdue` chuyển giải trình & ô quá hạn sang `expired` + khóa nhà hàng; HR gia hạn riêng → Nhà hàng gửi bổ sung lại thành công | **PASS** |
+| `Tests\Feature\EvidenceAndSecurityTest` | Chặn file giả mạo đuôi `.jpg` (MIME thật `text/html`); nén & resize ảnh thật `2200×1600` xuống `≤ 1600px` + tạo thumbnail lưu ngoài `public/`; **Chống IDOR:** Nhà hàng A & HR xem được ảnh (`200` + AuditLog `evidence.view`), Nhà hàng B truy cập ảnh/chi tiết/rút giải trình của Nhà hàng A bị **`403 Forbidden`** | **PASS** |
+
+---
+
+## 5. Kế hoạch kiểm thử các giai đoạn tiếp theo
 
 - **Giai đoạn 1 (`v0.1.0`):** Auth, 2FA, RBAC, IDOR test (user nhà hàng A thử gọi URL nhà hàng B → `403`), Upload Excel thật (~1.100 dòng), lọc dòng lỗi, kỳ chồng lấn (không ghi đè ô `approved`), hiển thị lịch ca PC & Mobile.
 - **Giai đoạn 2 (`v0.2.0`):** Ô trống bị chặn ở cả UI và POST API, giải trình 1 ô & nhiều ô, nén ảnh client + xóa EXIF server, truy cập ảnh trái phép → `403`, rút giải trình, hết hạn bị chặn, 2 tab cùng gửi (khóa lạc quan).

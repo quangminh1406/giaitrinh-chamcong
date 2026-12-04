@@ -5,8 +5,10 @@ namespace App\Livewire;
 use App\Models\Period;
 use App\Models\PeriodRestaurant;
 use App\Models\Restaurant;
+use App\Models\Setting;
+use App\Models\ShiftCode;
 use App\Models\ShiftRecord;
-use Illuminate\Support\Carbon;
+use App\Modules\Explanations\Services\DeadlineGuardService;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Component;
 
@@ -17,7 +19,12 @@ class RosterGrid extends Component
     public string $search = '';
     public string $statusFilter = '';
     public bool $onlyChanged = false;
+
     public ?int $selectedRecordId = null;
+    public bool $multiSelectMode = false;
+    /** @var array<int, int> */
+    public array $selectedBatchIds = [];
+    public bool $batchDrawerOpen = false;
 
     public function mount(?int $periodId = null, ?int $restaurantId = null): void
     {
@@ -27,11 +34,19 @@ class RosterGrid extends Component
 
     public function updatedPeriodId(): void
     {
-        $this->selectedRecordId = null;
+        $this->resetSelection();
     }
 
     public function updatedRestaurantId(): void
     {
+        $this->resetSelection();
+    }
+
+    public function toggleMultiMode(): void
+    {
+        $this->multiSelectMode = !$this->multiSelectMode;
+        $this->selectedBatchIds = [];
+        $this->batchDrawerOpen = false;
         $this->selectedRecordId = null;
     }
 
@@ -43,12 +58,44 @@ class RosterGrid extends Component
             return;
         }
 
+        if ($this->multiSelectMode && $user->isRestaurant()) {
+            // Che do chon nhieu chi cho chon o OK (chua co giai trinh dang mo)
+            if ($record->status !== ShiftRecord::STATUS_OK) {
+                return;
+            }
+            if (in_array($record->id, $this->selectedBatchIds, true)) {
+                $this->selectedBatchIds = array_values(array_diff($this->selectedBatchIds, [$record->id]));
+            } else {
+                $this->selectedBatchIds[] = $record->id;
+            }
+
+            return;
+        }
+
+        $this->batchDrawerOpen = false;
         $this->selectedRecordId = $record->id;
+    }
+
+    public function openBatchDrawer(): void
+    {
+        if (empty($this->selectedBatchIds)) {
+            return;
+        }
+        $this->selectedRecordId = null;
+        $this->batchDrawerOpen = true;
     }
 
     public function closeDrawer(): void
     {
         $this->selectedRecordId = null;
+        $this->batchDrawerOpen = false;
+    }
+
+    private function resetSelection(): void
+    {
+        $this->selectedRecordId = null;
+        $this->selectedBatchIds = [];
+        $this->batchDrawerOpen = false;
     }
 
     public function render()
@@ -69,7 +116,6 @@ class RosterGrid extends Component
 
         $period = $this->periodId ? $periods->firstWhere('id', $this->periodId) : $periods->first();
 
-        // Kiem tra lai quyen nha hang o tang query
         if ($this->restaurantId !== null && !$user->canAccessRestaurant($this->restaurantId)) {
             abort(403, 'Bạn không có quyền truy cập nhà hàng này.');
         }
@@ -102,8 +148,12 @@ class RosterGrid extends Component
                 $effectiveDeadline = $period->default_deadline;
             }
 
-            $recordsQuery = ShiftRecord::query()
-                ->with(['employee:id,att_code,emp_code,full_name', 'restaurant:id,code,name'])
+            $records = ShiftRecord::query()
+                ->with([
+                    'employee:id,att_code,emp_code,full_name',
+                    'restaurant:id,code,name',
+                    'openExplanation:id,shift_record_id,requested_code,status,current_round',
+                ])
                 ->accessibleBy($user)
                 ->where('period_id', $period->id)
                 ->when($this->restaurantId !== null, fn ($q) => $q->where('restaurant_id', $this->restaurantId))
@@ -118,9 +168,8 @@ class RosterGrid extends Component
                 ->when($this->statusFilter !== '', fn ($q) => $q->where('status', $this->statusFilter))
                 ->when($this->onlyChanged, fn ($q) => $q->where('status', '!=', ShiftRecord::STATUS_OK))
                 ->orderBy('src_row')
-                ->orderBy('work_date');
-
-            $records = $recordsQuery->get();
+                ->orderBy('work_date')
+                ->get();
 
             foreach ($records as $rec) {
                 $rowKey = $rec->restaurant_id . ':' . $rec->employee_id;
@@ -135,14 +184,42 @@ class RosterGrid extends Component
             }
         }
 
-        $selectedRecord = $this->selectedRecordId
-            ? ShiftRecord::query()
-                ->with(['employee', 'restaurant', 'period'])
+        $selectedRecord = null;
+        $selectedDeadlineCheck = null;
+        if ($this->selectedRecordId) {
+            $selectedRecord = ShiftRecord::query()
+                ->with([
+                    'employee',
+                    'restaurant',
+                    'period',
+                    'latestExplanation.rounds.submitter:id,name,role',
+                    'latestExplanation.rounds.decider:id,name,role',
+                    'latestExplanation.rounds.evidenceFiles',
+                ])
                 ->accessibleBy($user)
-                ->find($this->selectedRecordId)
-            : null;
+                ->find($this->selectedRecordId);
+
+            if ($selectedRecord) {
+                $selectedDeadlineCheck = app(DeadlineGuardService::class)->check(
+                    $selectedRecord->period,
+                    (int) $selectedRecord->restaurant_id
+                );
+            }
+        }
+
+        $batchRecords = collect();
+        if ($this->batchDrawerOpen && !empty($this->selectedBatchIds)) {
+            $batchRecords = ShiftRecord::query()
+                ->with(['employee:id,att_code,full_name', 'restaurant:id,code'])
+                ->accessibleBy($user)
+                ->whereIn('id', $this->selectedBatchIds)
+                ->orderBy('src_row')
+                ->orderBy('work_date')
+                ->get();
+        }
 
         return view('livewire.roster-grid', [
+            'user' => $user,
             'periods' => $periods,
             'restaurants' => $restaurants,
             'period' => $period,
@@ -150,6 +227,11 @@ class RosterGrid extends Component
             'employeeRows' => $employeeRows,
             'effectiveDeadline' => $effectiveDeadline,
             'selectedRecord' => $selectedRecord,
+            'selectedDeadlineCheck' => $selectedDeadlineCheck,
+            'batchRecords' => $batchRecords,
+            'shiftCodes' => ShiftCode::query()->active()->get(),
+            'reasonTemplates' => Setting::getValue('reason_templates', []),
+            'maxEvidenceFiles' => (int) Setting::getValue('max_evidence_files', config('shift.max_evidence_files', 5)),
             'isMultiRestaurantView' => $this->restaurantId === null && $restaurants->count() > 1,
         ]);
     }

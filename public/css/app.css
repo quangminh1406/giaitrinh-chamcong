@@ -332,3 +332,29 @@ body {
 .weekend-col {
   background-color: #fff7ed !important;
 }
+
+/* Multi-select cell highlight */
+.cell-multi-selected {
+  outline: 3px solid #2563eb !important;
+  background-color: #dbeafe !important;
+  border-color: #2563eb !important;
+}
+
+/* Side sheet on PC (440px) -> Bottom sheet on Mobile (88vh) */
+.roster-drawer {
+  width: 440px !important;
+  max-width: 100%;
+}
+
+@media (max-width: 767.98px) {
+  .roster-drawer.offcanvas-end {
+    top: auto !important;
+    left: 0 !important;
+    right: 0 !important;
+    bottom: 0 !important;
+    width: 100% !important;
+    height: 88vh !important;
+    border-radius: 16px 16px 0 0;
+    border-left: none;
+  }
+}

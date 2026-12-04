@@ -32,7 +32,7 @@ foreach ($d in $copyDirs) {
     }
 }
 
-$copyFiles = @("artisan", "composer.json", "composer.lock", ".env.example", ".htaccess")
+$copyFiles = @("artisan", "composer.json", "composer.lock", ".env.example", ".htaccess", "DEPLOY_FULL.bat", "DEPLOY_UPDATE.bat")
 foreach ($f in $copyFiles) {
     $src = Join-Path $root $f
     if (Test-Path $src) {
