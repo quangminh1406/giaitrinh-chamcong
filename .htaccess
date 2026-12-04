@@ -9,7 +9,8 @@ Options -Indexes
 
     # Chan tuyet doi cac file & thu muc nhay cam
     RewriteRule ^(\.env|\.git|artisan|composer\.(json|lock)|phpunit\.xml|package\.json) - [F,L,NC]
-    RewriteRule ^(app|bootstrap|config|database|resources|routes|storage|tests|vendor|scripts|poc|docs|releases|\.tools)(/|$) - [F,L,NC]
+    RewriteRule ^(app|bootstrap|config|database|resources|routes|storage|tests|vendor|scripts|poc|docs|releases|deploy_logs|\.tools)(/|$) - [F,L,NC]
+    RewriteRule ^(DEPLOY_FULL\.bat|DEPLOY_UPDATE\.bat|start-local.*\.bat)$ - [F,L,NC]
 
     # Chuyen tiep cac request hop le vao thu muc public/
     RewriteCond %{REQUEST_URI} !^/public/

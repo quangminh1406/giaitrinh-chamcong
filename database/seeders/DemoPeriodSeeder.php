@@ -10,7 +10,7 @@ use Illuminate\Database\Seeder;
 use Illuminate\Http\UploadedFile;
 
 /**
- * Chi dung cho moi truong local dev (localhost:8800) de co ngay 1 ky du lieu mau 50 nhan vien.
+ * Chi dung cho moi truong local dev (localhost:6600) de co ngay 1 ky du lieu mau 50 nhan vien.
  * KHONG chay seeder nay tren may chu production!
  */
 class DemoPeriodSeeder extends Seeder

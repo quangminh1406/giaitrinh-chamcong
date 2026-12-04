@@ -3,7 +3,7 @@ chcp 65001 >nul
 setlocal
 cd /d "%~dp0"
 
-set PORT=8800
+set PORT=6600
 set HOST=127.0.0.1
 set PHP_BIN=C:\xampp\php\php.exe
 
@@ -18,6 +18,16 @@ if not exist "%PHP_BIN%" (
     set PHP_BIN=php
 )
 
+REM Kiem tra xem cong 6600 co dang bi chiem dung khong
+netstat -ano | findstr /R /C:":%PORT% .*LISTENING" >nul 2>&1
+if %ERRORLEVEL% EQU 0 (
+    echo [CANH BAO] Cong %PORT% dang duoc mot tien trinh khac su dung!
+    netstat -ano | findstr /R /C:":%PORT% .*LISTENING"
+    echo Hay kiem tra xem dich vu da chay san tai http://localhost:%PORT% chua.
+    pause
+    exit /b 1
+)
+
 echo ======================================================================
 echo  WEBSITE QUAN LY VA GIAI TRINH CA LAM VIEC - MAY CHU LOCALHOST:%PORT%
 echo ======================================================================
@@ -28,14 +38,13 @@ echo.
 
 if exist "%CD%\artisan" (
     echo [CHE DO] Ung dung Laravel (artisan serve)
-    echo Luu y: Hay dam bao MySQL trong XAMPP Control Panel dang o trang thai Running.
+    echo Luu y: Neu dung MySQL XAMPP trong .env, hay dam bao MySQL dang Running.
     echo Nhan Ctrl+C trong cua so nay de dung dich vu.
     echo.
     start "" "http://localhost:%PORT%"
     "%PHP_BIN%" artisan serve --host=%HOST% --port=%PORT%
 ) else (
     echo [CHE DO] Giai doan 0 - Xem truoc Wireframe Prototype giao dien
-    echo (Khi bat dau Giai doan 1 va co file artisan, file .bat nay se tu dong chuyen sang Laravel)
     echo Nhan Ctrl+C trong cua so nay de dung dich vu.
     echo.
     start "" "http://localhost:%PORT%"

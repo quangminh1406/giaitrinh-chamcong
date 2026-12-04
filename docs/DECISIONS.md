@@ -56,9 +56,9 @@ Tài liệu ghi nhận mọi quyết định thiết kế quan trọng, đặc b
 - **Ngữ cảnh:** Windows có giới hạn độ dài đường dẫn và dễ gặp lỗi mã hóa tên file tiếng Việt có dấu khi sao lưu/di chuyển; đồng thời yêu cầu bảo mật không cho truy cập ảnh bằng chứng và file Excel gốc qua URL tĩnh.
 - **Quyết định:** Mọi file upload (Excel gốc, Excel xuất, ảnh bằng chứng + thumbnail) lưu trong `storage/app/private/.../YYYY/MM/<uuid>.<ext>`. Tên file gốc tiếng Việt được lưu trong database để hiển thị và đặt tên khi tải xuống.
 
-## ADR-008: Đặt thư mục triển khai tại `C:\xampp\htdocs\giaitrinh-chamcong\` kèm lớp bảo vệ kép + Chạy thử local `localhost:8800`
-- **Ngữ cảnh:** Người dùng muốn copy source lên cùng thư mục cha `C:\xampp\htdocs\` nơi `iccheck` đang lưu trữ, chạy thử từng bước trên máy cục bộ tại `http://localhost:8800` bằng file `.bat`, và quản lý mã nguồn trên GitHub (`https://github.com/quangminh1406/giaitrinh-chamcong.git`).
+## ADR-008: Đặt thư mục triển khai tại `C:\xampp\htdocs\giaitrinh-chamcong\` kèm lớp bảo vệ kép + Chạy thử local `localhost:6600`
+- **Ngữ cảnh:** Người dùng muốn triển khai vào thư mục riêng `C:\xampp\htdocs\giaitrinh-chamcong\` (độc lập với `iccheck` và `eContract`), chạy thử từng bước trên máy cục bộ tại `http://localhost:6600` bằng file `.bat`, và quản lý/triển khai mã nguồn từ GitHub (`https://github.com/quangminh1406/giaitrinh-chamcong.git`) qua `DEPLOY_FULL.bat` và `DEPLOY_UPDATE.bat`.
 - **Quyết định:**
-  - Triển khai vào `C:\xampp\htdocs\giaitrinh-chamcong\` (hoàn toàn tách biệt với `C:\xampp\htdocs\iccheck\`), đặt mọi thư mục backup & script vận hành **ngoài `htdocs`** (`C:\xampp\giaitrinh-ops\`).
-  - Áp dụng **2 lớp bảo vệ** cho đường dẫn trong `htdocs`: (1) khuyến nghị VirtualHost trỏ `DocumentRoot` thẳng vào `.../giaitrinh-chamcong/public`, và (2) luôn đóng gói kèm file `.htaccess` gốc chặn `403` mọi truy cập trực tiếp vào `.env`, `storage/`, `vendor/`, `app/`, `.git/` kèm `storage/app/private/.htaccess` (`Require all denied`).
-  - Chuẩn hóa file `start-local.bat` chạy trên `http://localhost:8800` xuyên suốt các giai đoạn (GĐ 0 xem Prototype, GĐ 1+ tự chuyển sang `php artisan serve`).
+  - Triển khai vào `C:\xampp\htdocs\giaitrinh-chamcong\` (hoàn toàn tách biệt với `iccheck` và `eContract`), đặt mọi thư mục backup & script vận hành **ngoài `htdocs`** (`C:\xampp\giaitrinh-ops\`).
+  - Áp dụng **2 lớp bảo vệ** cho đường dẫn trong `htdocs`: (1) khuyến nghị VirtualHost trỏ `DocumentRoot` thẳng vào `.../giaitrinh-chamcong/public`, và (2) luôn đóng gói kèm file `.htaccess` gốc chặn `403` mọi truy cập trực tiếp vào `.env`, `storage/`, `vendor/`, `app/`, `.git/`, `deploy_logs/` kèm `storage/app/private/.htaccess` (`Require all denied`).
+  - Chuẩn hóa file `start-local.bat` chạy trên `http://localhost:6600` xuyên suốt các giai đoạn, kèm `DEPLOY_FULL.bat` và `DEPLOY_UPDATE.bat` an toàn (không ghi đè `.env`, `storage/app/private`, dữ liệu cục bộ; không tự động chạy migration).

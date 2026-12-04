@@ -4,6 +4,24 @@ Mọi thay đổi đáng chú ý của dự án được ghi nhận tại đây 
 
 ---
 
+## [v0.1.1] - 2026-12-04 (Chuyển cổng local 6600 & Bổ sung bộ BAT triển khai an toàn từ GitHub)
+
+### Thay đổi & Bổ sung
+- **Chuyển toàn bộ cổng chạy thử local từ `8800` sang `6600` (`http://localhost:6600`):**
+  - Cập nhật đồng bộ `.env`, `start-local.bat` (bổ sung kiểm tra xung đột cổng `6600` trước khi khởi động), `docs/prototype/index.html`, `README.md`, `DEPLOYMENT.md`, `ROADMAP.md`, `docs/DECISIONS.md`.
+- **Tạo 2 file BAT triển khai an toàn tại thư mục gốc:**
+  - `DEPLOY_FULL.bat`: Tải toàn bộ mã nguồn mới nhất từ `https://github.com/quangminh1406/giaitrinh-chamcong.git` vào đúng thư mục chứa file BAT; kiểm tra Git & kết nối trước khi thao tác; clone qua thư mục tạm + sao lưu `.env` + copy không xóa dữ liệu cục bộ (`storage\app\private\`, `vendor\`, `.env`, `*.sqlite`, `*.log`); không tự chạy migration; ghi log tại `deploy_logs\`.
+  - `DEPLOY_UPDATE.bat`: Chỉ cập nhật các thay đổi mới nhất (`git fetch` + `git pull --ff-only`); chặn và cảnh báo khi có file tracked bị sửa cục bộ; sao lưu `.env`; liệt kê chi tiết file thay đổi & tự phát hiện migration mới để nhắc chạy thủ công; ghi log tại `deploy_logs\`.
+- **Cấu hình an toàn đi kèm:**
+  - Cập nhật `.gitignore` loại trừ `/deploy_logs/`.
+  - Cập nhật `.htaccess` gốc chặn truy cập trực tiếp `deploy_logs/`, `DEPLOY_FULL.bat`, `DEPLOY_UPDATE.bat`, `start-local*.bat` qua HTTP.
+  - Cập nhật `.gitattributes` ép chuẩn dòng `CRLF` cho `*.bat` / `*.cmd` để tương thích tuyệt đối với Windows Server 2016 CMD.
+
+### Database migration mới
+- Không có thay đổi schema CSDL.
+
+---
+
 ## [v0.1.0] - 2026-12-04 (Giai đoạn 1: Nền tảng, Xác thực, Phân quyền, Danh mục, Upload Excel & Lịch ca)
 
 ### Chức năng mới

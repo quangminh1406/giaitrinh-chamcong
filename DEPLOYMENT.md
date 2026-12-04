@@ -207,15 +207,18 @@ Các bước cập nhật trên máy chủ:
 
 ---
 
-## 9. Chạy thử trên máy phát triển (`localhost:8800`) & Đẩy mã nguồn GitHub
+## 9. Chạy thử trên máy phát triển (`localhost:6600`) & Triển khai từ GitHub
 
-### 9.1. Chạy thử nhanh tại `http://localhost:8800`
+### 9.1. Chạy thử nhanh tại `http://localhost:6600`
 - Nhấp đúp [start-local.bat](file:///D:/giaitrinh-chamcong/start-local.bat) tại thư mục gốc dự án (`D:\giaitrinh-chamcong\`).
-  - Ở Giai đoạn 0: mở trực tiếp trang **Interactive Prototype** tại `http://localhost:8800`.
-  - Từ Giai đoạn 1 trở đi (khi đã có `artisan`): tự động khởi chạy `php artisan serve --host=127.0.0.1 --port=8800`.
-- Từ Giai đoạn 1 trở đi, khi cần test Queue Worker local (import Excel / gửi email), chạy thêm [start-local-worker.bat](file:///D:/giaitrinh-chamcong/start-local-worker.bat).
+  - Kiểm tra trước xem cổng `6600` có bị xung đột không, sau đó khởi chạy `php artisan serve --host=127.0.0.1 --port=6600` và mở trình duyệt `http://localhost:6600`.
+- Khi cần test Queue Worker local (import Excel / gửi email), chạy thêm [start-local-worker.bat](file:///D:/giaitrinh-chamcong/start-local-worker.bat).
 
-### 9.2. Đẩy mã nguồn lên GitHub
+### 9.2. Triển khai & cập nhật từ GitHub bằng 2 file BAT an toàn
+- **[DEPLOY_FULL.bat](file:///D:/giaitrinh-chamcong/DEPLOY_FULL.bat):** Tải toàn bộ mã nguồn từ `https://github.com/quangminh1406/giaitrinh-chamcong.git` vào đúng thư mục chứa file BAT; clone vào thư mục tạm trước, tự sao lưu `.env` và bảo vệ `storage\app\private\`, `storage\logs\`, `vendor\`, dữ liệu cục bộ; **không xóa thư mục gốc** và **không tự chạy migration**.
+- **[DEPLOY_UPDATE.bat](file:///D:/giaitrinh-chamcong/DEPLOY_UPDATE.bat):** Chỉ tải các thay đổi mới nhất (`git fetch` + `git pull --ff-only`); kiểm tra & cảnh báo nếu có file tracked bị sửa cục bộ, tự sao lưu `.env`, hiển thị danh sách file thay đổi, cảnh báo nếu có migration mới (để quản trị viên chủ động backup DB rồi chạy tay), ghi đầy đủ log trong `deploy_logs\`.
+
+### 9.3. Đẩy mã nguồn lên GitHub
 - Repository: `https://github.com/quangminh1406/giaitrinh-chamcong.git`
-- File `.gitignore` đã cấu hình chặn tuyệt đối `.env`, `vendor/`, `releases/`, `server-env-report.txt` và file Excel thật.
+- File `.gitignore` đã cấu hình chặn tuyệt đối `.env`, `vendor/`, `releases/`, `deploy_logs/`, `server-env-report.txt` và file Excel thật.
 - Có thể chạy nhanh [scripts/git-push.bat](file:///D:/giaitrinh-chamcong/scripts/git-push.bat) hoặc chạy các lệnh Git thủ công trong `README.md`.

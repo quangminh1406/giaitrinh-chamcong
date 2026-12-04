@@ -1,4 +1,6 @@
-* text=auto eol=lf
+* text=auto
+*.bat text eol=crlf
+*.cmd text eol=crlf eol=lf
 
 *.blade.php diff=html
 *.css diff=css

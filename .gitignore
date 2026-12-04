@@ -26,9 +26,10 @@ poc/excel-patch/input/*.xlsx
 poc/excel-patch/output/*
 !poc/excel-patch/output/.gitkeep
 
-# Goi dong goi release & Backup
+# Goi dong goi release, Deploy logs & Backup
 /releases/
 /backups/
+/deploy_logs/
 *.sql
 *.zip
 

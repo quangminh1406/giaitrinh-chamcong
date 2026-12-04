@@ -8,9 +8,9 @@ Hệ thống web nội bộ giúp **bộ phận Nhân sự (HR)** và **các nh�
 
 ---
 
-## 0. Chạy thử nhanh trên máy cục bộ (`http://localhost:8800`)
+## 0. Chạy thử nhanh trên máy cục bộ (`http://localhost:6600`)
 
-1. Nhấp đúp **[start-local.bat](file:///D:/giaitrinh-chamcong/start-local.bat)** — khởi chạy Laravel tại `http://localhost:8800` và tự mở trình duyệt (đã seed sẵn 1 kỳ vân tay mẫu gồm 50 nhân viên / 4 nhà hàng).
+1. Nhấp đúp **[start-local.bat](file:///D:/giaitrinh-chamcong/start-local.bat)** — kiểm tra cổng `6600`, khởi chạy Laravel tại `http://localhost:6600` và tự mở trình duyệt (đã seed sẵn 1 kỳ vân tay mẫu gồm 50 nhân viên / 4 nhà hàng).
 2. Tài khoản thử nghiệm local:
    - **Admin:** `admin` / `Admin@123456`
    - **HR:** `hr` / `Hr@123456`
@@ -53,11 +53,23 @@ Copy 2 file này lên máy chủ Windows Server 2016 và chạy `check-server-en
 - Thư mục: [poc/excel-patch/README.md](file:///D:/giaitrinh-chamcong/poc/excel-patch/README.md)
 - Chạy thử trên file mô phỏng Phụ lục A hoặc file thật `DLVT_từ_1_11_đến_hết_17_11.xlsx` bằng `poc\excel-patch\run_poc.bat`.
 
-### 2.3. Chạy thử trên máy cục bộ (`localhost:8800`)
-- Nhấp đúp [start-local.bat](file:///D:/giaitrinh-chamcong/start-local.bat) để khởi chạy tại `http://localhost:8800` (GĐ 0 hiển thị Prototype tương tác; từ GĐ 1 trở đi tự động chạy `php artisan serve`).
-- Từ GĐ 1 trở đi, chạy thêm [start-local-worker.bat](file:///D:/giaitrinh-chamcong/start-local-worker.bat) khi cần xử lý Queue nền local.
+### 2.3. Chạy thử trên máy cục bộ (`localhost:6600`)
+- Nhấp đúp [start-local.bat](file:///D:/giaitrinh-chamcong/start-local.bat) để khởi chạy tại `http://localhost:6600` (tự kiểm tra xung đột cổng `6600` trước khi chạy).
+- Chạy thêm [start-local-worker.bat](file:///D:/giaitrinh-chamcong/start-local-worker.bat) khi cần xử lý Queue nền local.
 
-### 2.4. Đẩy mã nguồn lên GitHub
+### 2.4. Triển khai & cập nhật từ GitHub bằng 2 file BAT an toàn
+Đặt tại thư mục gốc dự án, hoạt động độc lập theo đúng thư mục chứa file BAT (không cần sửa đường dẫn cứng, không chứa mật khẩu GitHub, **không ảnh hưởng IC Checklist và eContract**, ghi log tại `deploy_logs\`):
+
+- **[DEPLOY_FULL.bat](file:///D:/giaitrinh-chamcong/DEPLOY_FULL.bat) — Tải toàn bộ source code lần đầu / đồng bộ đầy đủ:**
+  - Copy file `DEPLOY_FULL.bat` vào thư mục đích (VD: `C:\xampp\htdocs\giaitrinh-chamcong\`) và nhấp đúp chạy.
+  - Script tự kiểm tra Git, kiểm tra kết nối GitHub, cảnh báo nếu có thay đổi cục bộ, tự sao lưu `.env`, clone an toàn vào thư mục tạm rồi copy bổ sung/cập nhật (không `/MIR`, không `/PURGE` → **bảo toàn tuyệt đối `.env`, file upload trong `storage\app\private\`, `vendor\`, `storage\logs\`, dữ liệu cục bộ**).
+  - Không tự chạy migration; hiển thị rõ các bước thủ công tiếp theo.
+- **[DEPLOY_UPDATE.bat](file:///D:/giaitrinh-chamcong/DEPLOY_UPDATE.bat) — Chỉ tải các thay đổi mới nhất:**
+  - Chạy trực tiếp trong thư mục dự án đã cài đặt.
+  - Kiểm tra thay đổi cục bộ: nếu có file tracked đang bị sửa tay sẽ **dừng ngay và cảnh báo** (không tự ghi đè).
+  - Tự sao lưu `.env`, hiển thị danh sách file thay đổi, kéo về bằng `git pull --ff-only` (không xóa file cục bộ/upload), tự phát hiện nếu có file migration mới để nhắc quản trị viên sao lưu DB rồi chạy `artisan migrate --force` thủ công.
+
+### 2.5. Đẩy mã nguồn lên GitHub
 - Repository: `https://github.com/quangminh1406/giaitrinh-chamcong.git`
 - Chạy nhanh [scripts/git-push.bat](file:///D:/giaitrinh-chamcong/scripts/git-push.bat) hoặc chạy thủ công trong PowerShell/CMD tại `D:\giaitrinh-chamcong`:
   ```powershell
