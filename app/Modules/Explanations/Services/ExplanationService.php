@@ -10,6 +10,7 @@ use App\Models\ShiftCode;
 use App\Models\ShiftRecord;
 use App\Models\User;
 use App\Modules\Audit\Services\AuditLogger;
+use App\Modules\Notifications\Services\ShiftNotificationService;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -19,7 +20,8 @@ class ExplanationService
 {
     public function __construct(
         private readonly EvidenceImageService $imageService,
-        private readonly DeadlineGuardService $deadlineGuard
+        private readonly DeadlineGuardService $deadlineGuard,
+        private readonly ShiftNotificationService $notifications
     ) {
     }
 
@@ -65,7 +67,7 @@ class ExplanationService
 
         $groupKey = count($ids) > 1 ? (string) Str::ulid() : null;
 
-        return DB::transaction(function () use ($user, $ids, $requestedCode, $reason, $processedImages, $expectedVersions, $groupKey) {
+        $created = DB::transaction(function () use ($user, $ids, $requestedCode, $reason, $processedImages, $expectedVersions, $groupKey) {
             $records = ShiftRecord::query()
                 ->with(['period', 'employee', 'restaurant'])
                 ->whereIn('id', $ids)
@@ -197,6 +199,13 @@ class ExplanationService
 
             return $createdExplanations;
         });
+
+        // Thong bao cho HR (chi gui 1 thong bao dai dien neu gui nhieu o de tranh spam)
+        if (!empty($created)) {
+            $this->notifications->notifyNewExplanationToHr($created[0]);
+        }
+
+        return $created;
     }
 
     /**
@@ -231,7 +240,7 @@ class ExplanationService
 
         $processedImages = $this->imageService->processMany($uploadedFiles);
 
-        return DB::transaction(function () use ($user, $explanation, $requestedCode, $reason, $processedImages, $expectedVersion) {
+        $updated = DB::transaction(function () use ($user, $explanation, $requestedCode, $reason, $processedImages, $expectedVersion) {
             $lockedExp = Explanation::query()->lockForUpdate()->findOrFail($explanation->id);
             $record = ShiftRecord::query()->with('period')->lockForUpdate()->findOrFail($lockedExp->shift_record_id);
 
@@ -312,6 +321,10 @@ class ExplanationService
 
             return $lockedExp->fresh(['rounds.evidenceFiles', 'shiftRecord']);
         });
+
+        $this->notifications->notifyNewExplanationToHr($updated);
+
+        return $updated;
     }
 
     /**

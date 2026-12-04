@@ -9,6 +9,7 @@ use App\Models\Restaurant;
 use App\Modules\Audit\Services\AuditLogger;
 use App\Modules\Import\Jobs\ImportExcelBatchJob;
 use App\Modules\Import\Services\ExcelImportService;
+use App\Modules\Notifications\Services\ShiftNotificationService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -269,6 +270,13 @@ class PeriodController extends Controller
             'restaurant_code' => $restaurant->code,
             'deadline' => $pr->deadline?->format('Y-m-d H:i'),
         ]);
+
+        app(ShiftNotificationService::class)->notifyRestaurantDeadlineChanged(
+            $period,
+            (int) $restaurant->id,
+            "HR đã gia hạn giải trình kỳ \"{$period->name}\" cho nhà hàng {$restaurant->code} đến {$pr->deadline->format('d/m/Y H:i')}.",
+            "Đã được gia hạn giải trình — {$restaurant->code}"
+        );
 
         return back()->with('success', "Đã cập nhật hạn riêng cho nhà hàng {$restaurant->code}.");
     }

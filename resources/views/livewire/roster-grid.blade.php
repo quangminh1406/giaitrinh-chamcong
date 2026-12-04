@@ -393,8 +393,40 @@
                         </form>
                     @endif
                 @else
-                    <div class="alert alert-info small mb-0">
-                        Bạn đang xem với vai trò <strong>{{ $user->roleLabel() }}</strong>. Quy trình duyệt / sửa trực tiếp sẽ được kích hoạt ở <strong>Giai đoạn 3 (`v0.3.0`)</strong>.
+                    {{-- Hanh dong cho HR / Admin ngay tren Lich ca --}}
+                    @if($exp && $exp->status === 'pending')
+                        <a href="{{ route('approvals.show', $exp) }}" class="btn btn-primary btn-touch w-100 fw-semibold mb-3">
+                            <i class="bi bi-gavel me-1"></i>Mở màn hình Xét duyệt (#{{ $exp->id }})
+                        </a>
+                    @endif
+
+                    <div class="border rounded p-3 bg-light">
+                        <div class="fw-bold small mb-2 text-dark">
+                            <i class="bi bi-pencil-square me-1 text-primary"></i>HR sửa trực tiếp ô ca (bắt buộc ghi lý do)
+                        </div>
+                        <form method="POST" action="{{ route('roster.direct-edit', $selectedRecord) }}">
+                            @csrf
+                            <input type="hidden" name="version" value="{{ $selectedRecord->version }}">
+                            <div class="mb-2">
+                                <label class="form-label small fw-semibold mb-1">Mã ca mới (*)</label>
+                                <select name="new_code" class="form-select form-select-sm" required>
+                                    <option value="">-- Chọn mã ca khác {{ $selectedRecord->current_code }} --</option>
+                                    @foreach($shiftCodes as $sc)
+                                        @if($sc->code !== $selectedRecord->current_code)
+                                            <option value="{{ $sc->code }}">{{ $sc->code }}{{ $sc->label ? ' — ' . $sc->label : '' }}</option>
+                                        @endif
+                                    @endforeach
+                                </select>
+                            </div>
+                            <div class="mb-2">
+                                <label class="form-label small fw-semibold mb-1">Lý do sửa trực tiếp (*)</label>
+                                <textarea name="reason" rows="2" class="form-control form-control-sm" required placeholder="Ghi rõ căn cứ điều chỉnh trực tiếp (lưu Audit Log)..."></textarea>
+                            </div>
+                            <button type="submit" class="btn btn-outline-primary btn-sm w-100 fw-semibold"
+                                    onclick="return confirm('Xác nhận HR cập nhật trực tiếp ô ca này? Ca gốc vẫn được bảo toàn.')">
+                                Lưu điều chỉnh trực tiếp của HR
+                            </button>
+                        </form>
                     </div>
                 @endif
             </div>

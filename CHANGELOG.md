@@ -4,6 +4,31 @@ Mọi thay đổi đáng chú ý của dự án được ghi nhận tại đây 
 
 ---
 
+## [v0.3.0] - 2026-12-04 (Giai đoạn 3: Xét duyệt nhiều vòng, Sửa trực tiếp HR, Thông báo Email/In-App, Nhắc hạn & Cấu hình hệ thống)
+
+### Chức năng mới
+- **Module M7 — Xét duyệt giải trình & HR sửa trực tiếp (`ApprovalService`, `ApprovalController`):**
+  - Hàng đợi xét duyệt HR (`/approvals`) sắp xếp FIFO, lọc theo kỳ, nhà hàng, số vòng (vòng 1 / vòng 2+), trạng thái, nhân viên; badge đếm số chờ duyệt trên Sidebar & Dashboard HR.
+  - Màn hình Chi tiết xét duyệt (`/approvals/{id}`): đối chiếu trực quan `Ca gốc → Ca hiện hành → Ca đề nghị`, dòng thời gian nhiều vòng, bộ ảnh zoom, **Ghi chú nội bộ HR** (nhà hàng không nhìn thấy), nút **Đồng ý duyệt** (tự cập nhật `current_code` ngay trong cùng transaction DB, bảo toàn `original_code`), nút **Từ chối** (bắt buộc nhập lý do), nút duyệt xong tự chuyển sang mục kế tiếp, hiển thị Audit Log riêng của ô.
+  - **Duyệt & Từ chối hàng loạt** (`/approvals/bulk`, từ chối hàng loạt bắt buộc lý do chung).
+  - **HR sửa trực tiếp ô ca** (`/roster/{record}/direct-edit`) ngay từ Side Sheet trên Lịch ca (bắt buộc ghi lý do, không sửa `original_code`, gắn `change_source = hr_direct` để phân biệt màu xanh dương khi xuất Excel).
+  - Chống race condition (`SELECT ... FOR UPDATE` + `version`): nếu nhà hàng vừa rút giải trình thì HR không thể duyệt đè.
+- **Module M8 — Thông báo Email & Trong ứng dụng theo lựa chọn từng user:**
+  - Tôn trọng tuyệt đối cài đặt cá nhân (`notify_inapp`, `notify_email`, `notify_email_digest` — hỗ trợ tắt cả hai = không nhận).
+  - Tự động kích hoạt thông báo cho 6 sự kiện: mở kỳ mới, có giải trình mới/bổ sung, giải trình được duyệt, giải trình bị từ chối (+ lý do), nhắc hạn (2 ngày / 1 ngày), hết hạn hoặc HR gia hạn.
+  - Biểu tượng **Chuông thông báo** đếm chưa đọc trên thanh đầu trang + màn hình `/notifications` (mở xem & tự đánh dấu đã đọc, đánh dấu tất cả đã đọc).
+  - 2 lệnh Scheduler mới trong `routes/console.php`: `shift:send-deadline-reminders` (chống gửi trùng bằng `reminded_2d_at`/`reminded_1d_at`) và `shift:send-email-digests` (gửi gộp email `DigestSummaryMail`).
+- **Module M12 — Cấu hình hệ thống (`/admin/settings`, chỉ Admin):**
+  - Quản lý hạn mặc định (ngày), số ảnh tối đa/lần gửi, dung lượng ảnh tối đa (MB), chế độ xuất Excel mặc định, danh sách mẫu lý do gợi ý nhanh, hiển thị trạng thái SMTP đọc từ `.env` (không lộ mật khẩu), ghi đầy đủ Audit Log.
+
+### Database migration mới
+- `2026_12_04_000005_create_notification_digests_table.php` (`notification_digests`).
+
+### Kết quả kiểm thử
+- PHPUnit toàn hệ thống: **24/24 PASS (215 assertions, 0 FAIL)**.
+
+---
+
 ## [v0.2.0] - 2026-12-04 (Giai đoạn 2: Giải trình 1 & nhiều ô, Ảnh bằng chứng 2 lớp, Hạn giải trình, Rút/Gửi lại & Lưu nháp)
 
 ### Chức năng mới

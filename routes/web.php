@@ -3,13 +3,16 @@
 use App\Http\Controllers\Admin\AuditLogController;
 use App\Http\Controllers\Admin\EmployeeController;
 use App\Http\Controllers\Admin\RestaurantController;
+use App\Http\Controllers\Admin\SettingsController;
 use App\Http\Controllers\Admin\ShiftCodeController;
 use App\Http\Controllers\Admin\UserController;
+use App\Http\Controllers\ApprovalController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\TwoFactorController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\EvidenceController;
 use App\Http\Controllers\ExplanationController;
+use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\PeriodController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\RosterController;
@@ -57,12 +60,25 @@ Route::middleware(['auth', 'active', 'password.changed', '2fa'])->group(function
     Route::get('/evidence/{evidence}', [EvidenceController::class, 'show'])->name('evidence.show');
     Route::get('/evidence/{evidence}/thumb', [EvidenceController::class, 'thumb'])->name('evidence.thumb');
 
+    // Thong bao trong ung dung
+    Route::get('/notifications', [NotificationController::class, 'index'])->name('notifications.index');
+    Route::post('/notifications/{id}/read', [NotificationController::class, 'markRead'])->name('notifications.read');
+    Route::post('/notifications/read-all', [NotificationController::class, 'markAllRead'])->name('notifications.read-all');
+
     Route::get('/profile', [ProfileController::class, 'show'])->name('profile.show');
     Route::get('/profile/notification-settings', [ProfileController::class, 'notificationSettings'])->name('profile.notifications');
     Route::post('/profile/notification-settings', [ProfileController::class, 'updateNotificationSettings'])->name('profile.notifications.update');
 
     // HR & Admin routes
     Route::middleware('role:admin,hr')->group(function () {
+        // Xet duyet giai trinh & HR sua truc tiep
+        Route::get('/approvals', [ApprovalController::class, 'index'])->name('approvals.index');
+        Route::get('/approvals/{explanation}', [ApprovalController::class, 'show'])->name('approvals.show');
+        Route::post('/approvals/{explanation}/approve', [ApprovalController::class, 'approve'])->name('approvals.approve');
+        Route::post('/approvals/{explanation}/reject', [ApprovalController::class, 'reject'])->name('approvals.reject');
+        Route::post('/approvals/bulk', [ApprovalController::class, 'bulk'])->name('approvals.bulk');
+        Route::post('/roster/{record}/direct-edit', [ApprovalController::class, 'directEdit'])->name('roster.direct-edit');
+
         Route::get('/periods', [PeriodController::class, 'index'])->name('periods.index');
         Route::post('/periods/upload', [PeriodController::class, 'upload'])->name('periods.upload');
         Route::get('/periods/batches/{batch}/preview', [PeriodController::class, 'preview'])->name('periods.preview');
@@ -98,5 +114,8 @@ Route::middleware(['auth', 'active', 'password.changed', '2fa'])->group(function
 
         Route::post('/admin/restaurants', [RestaurantController::class, 'store'])->name('admin.restaurants.store');
         Route::put('/admin/restaurants/{restaurant}', [RestaurantController::class, 'update'])->name('admin.restaurants.update');
+
+        Route::get('/admin/settings', [SettingsController::class, 'index'])->name('admin.settings.index');
+        Route::post('/admin/settings', [SettingsController::class, 'update'])->name('admin.settings.update');
     });
 });

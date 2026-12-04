@@ -90,7 +90,24 @@ Tài liệu này quản lý chiến lược kiểm thử, bộ kịch bản ki�
 
 ---
 
-## 5. Kế hoạch kiểm thử các giai đoạn tiếp theo
+## 5. Kết quả kiểm thử Giai đoạn 3 (`v0.3.0` — Ngày 04/12/2026)
+
+- **Lệnh chạy:** `C:\xampp\php\php.exe artisan test`
+- **Kết quả tổng toàn hệ thống (GĐ 1 + GĐ 2 + GĐ 3):** **24/24 PASS (215 assertions, 0 FAIL, 22.60s)**.
+
+| Nhóm kiểm thử mới GĐ 3 | Test Case | Kết quả |
+|---|---|---|
+| `Tests\Feature\ApprovalAndDirectEditTest` | Luồng khép kín nhiều vòng: gửi vòng 1 → HR từ chối thiếu lý do bị chặn → HR từ chối có lý do + ghi chú nội bộ (nhà hàng không thấy ghi chú nội bộ) → gửi lại vòng 2 → HR đồng ý duyệt (`current_code` đổi ngay, `original_code` bất biến, `change_source=explanation`, Audit Log đầy đủ) | **PASS** |
+| `Tests\Feature\ApprovalAndDirectEditTest` | Chống race condition: Nhà hàng rút giải trình → HR cố duyệt ngay sau đó bị chặn, `current_code` giữ nguyên | **PASS** |
+| `Tests\Feature\ApprovalAndDirectEditTest` | Duyệt hàng loạt & Từ chối hàng loạt (từ chối hàng loạt thiếu lý do bị chặn) | **PASS** |
+| `Tests\Feature\ApprovalAndDirectEditTest` | HR sửa trực tiếp: Nhà hàng bị `403`, HR thiếu lý do bị chặn, HR nhập lý do cập nhật `current_code`, `change_source=hr_direct`, bảo toàn `original_code`, ghi Audit Log `roster.direct_edit` | **PASS** |
+| `Tests\Feature\NotificationsAndSettingsTest` | Tôn trọng cài đặt từng user: cả 2 kênh (`database` + `mail`), chỉ in-app (`database`), tắt cả 2 (0 thông báo), chế độ Digest (`notification_digests` + lệnh `shift:send-email-digests` gửi `DigestSummaryMail`) | **PASS** |
+| `Tests\Feature\NotificationsAndSettingsTest` | Lệnh nhắc hạn `shift:send-deadline-reminders` gửi đúng 1 lần không trùng lặp + giao diện `/notifications` đánh dấu đã đọc tất cả | **PASS** |
+| `Tests\Feature\NotificationsAndSettingsTest` | Trang `/admin/settings`: HR bị `403`, Admin cập nhật tham số lưu vào `settings` | **PASS** |
+
+---
+
+## 6. Kế hoạch kiểm thử các giai đoạn tiếp theo
 
 - **Giai đoạn 1 (`v0.1.0`):** Auth, 2FA, RBAC, IDOR test (user nhà hàng A thử gọi URL nhà hàng B → `403`), Upload Excel thật (~1.100 dòng), lọc dòng lỗi, kỳ chồng lấn (không ghi đè ô `approved`), hiển thị lịch ca PC & Mobile.
 - **Giai đoạn 2 (`v0.2.0`):** Ô trống bị chặn ở cả UI và POST API, giải trình 1 ô & nhiều ô, nén ảnh client + xóa EXIF server, truy cập ảnh trái phép → `403`, rút giải trình, hết hạn bị chặn, 2 tab cùng gửi (khóa lạc quan).

@@ -7,6 +7,7 @@ use App\Models\Period;
 use App\Models\PeriodRestaurant;
 use App\Models\ShiftRecord;
 use App\Modules\Audit\Services\AuditLogger;
+use App\Modules\Notifications\Services\ShiftNotificationService;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
@@ -123,6 +124,13 @@ class DeadlineGuardService
                         'restaurant_id' => $pr->restaurant_id,
                     ], null);
                 });
+
+                app(ShiftNotificationService::class)->notifyRestaurantDeadlineChanged(
+                    $period,
+                    (int) $pr->restaurant_id,
+                    "Kỳ \"{$period->name}\" đã hết hạn giải trình và tự động khóa. Liên hệ HR nếu cần gia hạn.",
+                    "Đã hết hạn giải trình — {$period->name}"
+                );
             }
         }
 

@@ -11,6 +11,7 @@ use App\Models\ShiftCode;
 use App\Models\ShiftRecord;
 use App\Models\User;
 use App\Modules\Audit\Services\AuditLogger;
+use App\Modules\Notifications\Services\ShiftNotificationService;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -375,6 +376,7 @@ class ExcelImportService
 
         if ($period->status === Period::STATUS_DRAFT) {
             $period->update(['status' => Period::STATUS_OPEN]);
+            app(ShiftNotificationService::class)->notifyPeriodOpened($period);
         }
 
         AuditLogger::log('period.import_completed', 'Period', $period->id, null, [

@@ -13,12 +13,14 @@
 </head>
 <body>
 @php($currentUser = auth()->user())
+@php($unreadNotifCount = $currentUser->unreadNotifications()->count())
+@php($pendingApprovalCount = $currentUser->isHrOrAdmin() ? \App\Models\Explanation::query()->where('status', 'pending')->count() : 0)
 <div class="app-shell">
     <!-- Sidebar (PC & iPad rail) -->
     <aside class="app-sidebar">
         <div class="brand-box">
             <i class="bi bi-calendar2-check-fill text-primary fs-5"></i>
-            <span class="brand-text">Giải trình Ca <span class="badge bg-primary ms-1" style="font-size:10px;">v0.2</span></span>
+            <span class="brand-text">Giải trình Ca <span class="badge bg-primary ms-1" style="font-size:10px;">v0.3</span></span>
         </div>
 
         <nav class="mt-2 flex-grow-1">
@@ -36,6 +38,15 @@
 
             @if($currentUser->isHrOrAdmin())
                 <div class="nav-section">Nghiệp vụ HR</div>
+                <a href="{{ route('approvals.index') }}" class="nav-link {{ request()->routeIs('approvals.*') ? 'active' : '' }}" title="Hàng đợi duyệt">
+                    <i class="bi bi-check2-square"></i>
+                    <span class="nav-label d-flex align-items-center justify-content-between flex-grow-1">
+                        <span>Hàng đợi duyệt</span>
+                        @if($pendingApprovalCount > 0)
+                            <span class="badge bg-warning text-dark">{{ $pendingApprovalCount }}</span>
+                        @endif
+                    </span>
+                </a>
                 <a href="{{ route('periods.index') }}" class="nav-link {{ request()->routeIs('periods.*') ? 'active' : '' }}" title="Kỳ dữ liệu & Upload Excel">
                     <i class="bi bi-file-earmark-spreadsheet"></i><span class="nav-label">Kỳ dữ liệu & Excel</span>
                 </a>
@@ -58,9 +69,21 @@
                 <a href="{{ route('admin.users.index') }}" class="nav-link {{ request()->routeIs('admin.users.*') ? 'active' : '' }}" title="Tài khoản & phân quyền">
                     <i class="bi bi-shield-lock"></i><span class="nav-label">Tài khoản & Phân quyền</span>
                 </a>
+                <a href="{{ route('admin.settings.index') }}" class="nav-link {{ request()->routeIs('admin.settings.*') ? 'active' : '' }}" title="Cấu hình hệ thống">
+                    <i class="bi bi-sliders"></i><span class="nav-label">Cấu hình hệ thống</span>
+                </a>
             @endif
 
             <div class="nav-section">Cá nhân</div>
+            <a href="{{ route('notifications.index') }}" class="nav-link {{ request()->routeIs('notifications.*') ? 'active' : '' }}" title="Thông báo">
+                <i class="bi bi-bell"></i>
+                <span class="nav-label d-flex align-items-center justify-content-between flex-grow-1">
+                    <span>Thông báo</span>
+                    @if($unreadNotifCount > 0)
+                        <span class="badge bg-danger">{{ $unreadNotifCount }}</span>
+                    @endif
+                </span>
+            </a>
             <a href="{{ route('profile.show') }}" class="nav-link {{ request()->routeIs('profile.show') ? 'active' : '' }}" title="Hồ sơ cá nhân">
                 <i class="bi bi-person-circle"></i><span class="nav-label">Hồ sơ & Bảo mật</span>
             </a>
@@ -86,6 +109,12 @@
                 <h1 class="h6 mb-0 fw-bold text-dark">@yield('page_title', 'Trang chủ')</h1>
             </div>
             <div class="d-flex align-items-center gap-2">
+                <a href="{{ route('notifications.index') }}" class="btn btn-outline-secondary btn-sm position-relative" title="Thông báo">
+                    <i class="bi bi-bell"></i>
+                    @if($unreadNotifCount > 0)
+                        <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger">{{ $unreadNotifCount > 99 ? '99+' : $unreadNotifCount }}</span>
+                    @endif
+                </a>
                 <span class="badge bg-light text-dark border d-none d-sm-inline-flex align-items-center gap-1 px-2 py-2">
                     <i class="bi bi-person-badge text-primary"></i>
                     {{ $currentUser->name }}

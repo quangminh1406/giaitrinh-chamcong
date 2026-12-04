@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Employee;
+use App\Models\Explanation;
 use App\Models\Period;
 use App\Models\PeriodRestaurant;
 use App\Models\Restaurant;
@@ -66,6 +67,7 @@ class DashboardController extends Controller
                 'employees' => Employee::query()->where('is_active', true)->count(),
                 'users' => User::query()->where('is_active', true)->count(),
                 'open_periods' => Period::query()->where('status', Period::STATUS_OPEN)->count(),
+                'pending_approvals' => Explanation::query()->where('status', Explanation::STATUS_PENDING)->count(),
             ],
         ]);
     }

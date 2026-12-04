@@ -23,10 +23,12 @@
             </div>
         </div>
         <div class="col-6 col-lg-3">
-            <div class="kpi-card">
-                <div class="text-muted small">Tài khoản hoạt động</div>
-                <div class="fs-3 fw-bold text-success mt-1">{{ $stats['users'] }}</div>
-            </div>
+            <a href="{{ route('approvals.index') }}" class="text-decoration-none">
+                <div class="kpi-card {{ ($stats['pending_approvals'] ?? 0) > 0 ? 'border-warning bg-warning bg-opacity-10' : '' }}">
+                    <div class="text-muted small">Giải trình chờ duyệt</div>
+                    <div class="fs-3 fw-bold text-warning mt-1">{{ $stats['pending_approvals'] ?? 0 }}</div>
+                </div>
+            </a>
         </div>
     </div>
 
