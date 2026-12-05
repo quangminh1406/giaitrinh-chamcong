@@ -63,7 +63,8 @@ File **[database/schema.sql](file:///D:/giaitrinh-chamcong/database/schema.sql)*
 | [REQUIREMENTS.md](file:///D:/giaitrinh-chamcong/REQUIREMENTS.md) | Chi tiết yêu cầu chức năng, phi chức năng, quy tắc nghiệp vụ bất biến & danh sách điểm cần chốt |
 | [ARCHITECTURE.md](file:///D:/giaitrinh-chamcong/ARCHITECTURE.md) | Kiến trúc tổng thể Modular Monolith, ma trận tương thích PHP/Laravel trên Windows Server 2016 + XAMPP, cấu trúc source code |
 | [DATABASE.md](file:///D:/giaitrinh-chamcong/DATABASE.md) | Thiết kế cơ sở dữ liệu chi tiết (ERD, 16 bảng, khóa ngoại, index, ràng buộc toàn vẹn trên MariaDB/MySQL) |
-| [DEPLOYMENT.md](file:///D:/giaitrinh-chamcong/DEPLOYMENT.md) | Quy trình triển khai độc lập trên Windows Server 2016 + XAMPP, cấu trúc thư mục, VirtualHost, Task Scheduler, backup & rollback |
+| [DEPLOYMENT_GUIDE.md](file:///D:/giaitrinh-chamcong/DEPLOYMENT_GUIDE.md) | **Hướng dẫn triển khai chính thức từng bước (12 bước) lên Windows Server 2016 + XAMPP (kèm câu lệnh, Apache VirtualHost, phân quyền, Task Scheduler & Rollback)** |
+| [DEPLOYMENT.md](file:///D:/giaitrinh-chamcong/DEPLOYMENT.md) | Kiến trúc triển khai độc lập trên Windows Server 2016 + XAMPP, thiết kế vận hành tổng quan |
 | [ROADMAP.md](file:///D:/giaitrinh-chamcong/ROADMAP.md) | Lộ trình 7 giai đoạn (0 → 6), tiêu chí nghiệm thu và gói bàn giao `releases/v0.x.0/` |
 | [TESTING.md](file:///D:/giaitrinh-chamcong/TESTING.md) | Chiến lược kiểm thử, kịch bản kiểm thử và kết quả POC Giai đoạn 0 |
 | [CHANGELOG.md](file:///D:/giaitrinh-chamcong/CHANGELOG.md) | Lịch sử thay đổi theo phiên bản |
