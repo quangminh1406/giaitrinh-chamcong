@@ -28,10 +28,10 @@ poc/excel-patch/output/*
 
 # Goi dong goi release, Deploy logs & Backup
 /releases/
-/backups/
 /deploy_logs/
 /backups/
 *.sql
+!/database/schema.sql
 *.zip
 
 # IDE & OS

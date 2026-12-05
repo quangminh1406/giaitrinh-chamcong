@@ -4,6 +4,24 @@ Mọi thay đổi đáng chú ý của dự án được ghi nhận tại đây 
 
 ---
 
+## [v1.0.1] - 2026-12-05 (Triển khai Database MySQL XAMPP cục bộ & Bổ sung `database/schema.sql` triển khai server)
+
+### Thay đổi & Bổ sung
+- **Chuẩn hóa cấu hình MySQL/MariaDB (`config/database.php`, `.env.example`):**
+  - Đặt tường minh `'engine' => 'InnoDB'` cho cả kết nối `mysql` và `mariadb` nhằm đảm bảo khóa ngoại và khóa dòng (`FOR UPDATE`) luôn hoạt động trên mọi phiên bản MySQL/MariaDB.
+  - Bổ sung `DB_CHARSET=utf8mb4`, `DB_COLLATION=utf8mb4_unicode_ci`, `SHIFT_SESSION_IDLE_MINUTES`, `SHIFT_EVIDENCE_RETENTION_MONTHS` vào `.env.example` (không chứa mật khẩu thật).
+  - Bổ sung 2 tham số mặc định (`session_idle_minutes`, `evidence_retention_months`) vào `DefaultSettingsSeeder`.
+- **Triển khai MySQL cục bộ (`giaitrinh_chamcong` trên XAMPP `127.0.0.1:3306`):**
+  - Tạo database độc lập `giaitrinh_chamcong` (`utf8mb4_unicode_ci`), hoàn toàn tách biệt với `ic_checklist` và các database khác trong XAMPP.
+  - Cấu hình `.env` cục bộ (được bảo vệ bởi `.gitignore`) kết nối trực tiếp MySQL XAMPP và chạy toàn bộ 10 migration + seed dữ liệu mẫu.
+- **Tạo & kiểm chứng `database/schema.sql`:**
+  - Chứa đầy đủ 25 bảng, khóa chính, 25 khóa ngoại, 115 cột index và dữ liệu khởi tạo mặc định (`settings`, `shift_codes`, `migrations`) dùng `CREATE TABLE IF NOT EXISTS` & `INSERT IGNORE`.
+  - Không chứa lệnh `DROP`/`DELETE`/`TRUNCATE`, không chứa tài khoản người dùng hay mật khẩu.
+  - Kiểm thử import thực tế bằng `mysql.exe` vào database mới hoàn toàn (bao gồm kiểm chứng import lặp lần 2 an toàn): đạt 100% (25/25 bảng, 25/25 FK, 115/115 index).
+- **Cập nhật tài liệu:** Bổ sung hướng dẫn cấu hình MySQL và import `database/schema.sql` trong `README.md`.
+
+---
+
 ## [v1.0.0] - 2026-12-05 (Giai đoạn 5: Hoàn thiện PWA, Bảo mật toàn diện, Tối ưu hiệu năng, Giám sát, Sao lưu/Khôi phục & Sẵn sàng Go-live)
 
 ### Chức năng & Cải tiến mới

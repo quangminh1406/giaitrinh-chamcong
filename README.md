@@ -10,16 +10,48 @@ Hệ thống web nội bộ giúp **bộ phận Nhân sự (HR)** và **các nh�
 
 ## 0. Chạy thử nhanh trên máy cục bộ (`http://localhost:6600`)
 
-1. Nhấp đúp **[start-local.bat](file:///D:/giaitrinh-chamcong/start-local.bat)** — kiểm tra cổng `6600`, khởi chạy Laravel tại `http://localhost:6600` và tự mở trình duyệt (đã seed sẵn 1 kỳ vân tay mẫu gồm 50 nhân viên / 4 nhà hàng).
-2. Tài khoản thử nghiệm local:
+1. Đảm bảo dịch vụ **MySQL** trong XAMPP đang chạy (cổng `3306`, database riêng `giaitrinh_chamcong`, hoàn toàn độc lập với `ic_checklist`).
+2. Nhấp đúp **[start-local.bat](file:///D:/giaitrinh-chamcong/start-local.bat)** — kiểm tra cổng `6600`, khởi chạy Laravel tại `http://localhost:6600` và tự mở trình duyệt (đã seed sẵn kỳ vân tay mẫu gồm 50 nhân viên / 4 nhà hàng trong MySQL `giaitrinh_chamcong`).
+3. Tài khoản thử nghiệm local:
    - **Admin:** `admin` / `Admin@123456`
    - **HR:** `hr` / `Hr@123456`
    - **Nhà hàng 1 (phụ trách 2 điểm WL05 & WL01):** `nhahang1` / `Nhahang@123`
    - **Nhà hàng 2 (chỉ phụ trách KBF05-HN.15):** `nhahang2` / `Nhahang@123`
-3. Chạy bộ kiểm thử tự động PHPUnit:
+4. Chạy bộ kiểm thử tự động PHPUnit:
    ```bat
    C:\xampp\php\php.exe artisan test
    ```
+
+### 0.1. Cấu hình Database MySQL & Import `database/schema.sql` lên máy chủ
+
+File **[database/schema.sql](file:///D:/giaitrinh-chamcong/database/schema.sql)** chứa đầy đủ cấu trúc 25 bảng (khóa chính, 25 khóa ngoại, 115 cột index, InnoDB `utf8mb4_unicode_ci`) cùng dữ liệu khởi tạo mặc định (`settings`, `shift_codes`, `migrations`) — **không chứa lệnh `DROP`/`DELETE`, không chứa tài khoản hay mật khẩu người dùng**.
+
+1. **Tạo database & user riêng trên MySQL/MariaDB XAMPP** (độc lập hoàn toàn với IC Checklist):
+   ```sql
+   CREATE DATABASE IF NOT EXISTS `giaitrinh_chamcong`
+     CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+
+   CREATE USER IF NOT EXISTS 'giaitrinh_app'@'127.0.0.1' IDENTIFIED BY '<MAT_KHAU_MANH>';
+   CREATE USER IF NOT EXISTS 'giaitrinh_app'@'localhost' IDENTIFIED BY '<MAT_KHAU_MANH>';
+   GRANT SELECT, INSERT, UPDATE, DELETE, CREATE, ALTER, INDEX, DROP, REFERENCES
+     ON `giaitrinh_chamcong`.* TO 'giaitrinh_app'@'127.0.0.1';
+   GRANT SELECT, INSERT, UPDATE, DELETE, CREATE, ALTER, INDEX, DROP, REFERENCES
+     ON `giaitrinh_chamcong`.* TO 'giaitrinh_app'@'localhost';
+   FLUSH PRIVILEGES;
+   ```
+2. **Import cấu trúc database bằng 1 trong 2 cách:**
+   - **Cách 1 (phpMyAdmin):** Chọn database `giaitrinh_chamcong` → tab **Import** → chọn file `database/schema.sql` → nhấn **Go**.
+   - **Cách 2 (MySQL CLI):**
+     ```bat
+     C:\xampp\mysql\bin\mysql.exe -h 127.0.0.1 -P 3306 -u giaitrinh_app -p --default-character-set=utf8mb4 giaitrinh_chamcong < database\schema.sql
+     ```
+   *(Hoặc sau khi cấu hình `.env`, có thể dùng `C:\xampp\php\php.exe artisan migrate --force` + `artisan db:seed --class=DefaultSettingsSeeder --force`.)*
+3. **Cấu hình `.env` trên máy chủ:** Sao chép từ **[.env.example](file:///D:/giaitrinh-chamcong/.env.example)** thành `.env` (file `.env` đã nằm trong `.gitignore`, không đẩy lên GitHub), điền `DB_HOST=127.0.0.1`, `DB_PORT=3306`, `DB_DATABASE=giaitrinh_chamcong`, `DB_USERNAME=giaitrinh_app`, `DB_PASSWORD=<MAT_KHAU_MANH>`, sau đó sinh `APP_KEY` và tạo tài khoản Admin ban đầu:
+   ```bat
+   C:\xampp\php\php.exe artisan key:generate --force
+   C:\xampp\php\php.exe artisan db:seed --class=AdminSeeder --force
+   ```
+   *(Khuyến nghị đổi ngay mật khẩu Admin và bật 2FA sau lần đăng nhập đầu tiên.)*
 
 ---
 

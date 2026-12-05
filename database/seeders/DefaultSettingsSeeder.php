@@ -16,6 +16,8 @@ class DefaultSettingsSeeder extends Seeder
             ['reminder_days_before', '[2,1]', 'json', 'notification', 'Các mốc ngày gửi nhắc hạn trước deadline'],
             ['reason_templates', '["Quên chấm vân tay lúc vào/ra ca","Máy vân tay lỗi không nhận","Đổi ca đột xuất có xác nhận quản lý","Đi hỗ trợ nhà hàng khác"]', 'json', 'explanation', 'Danh sách lý do giải trình gợi ý nhanh'],
             ['excel_export_mode', 'full_with_comments', 'string', 'export', 'Chế độ xuất Excel mặc định (full_with_comments hoặc highlight_with_audit_sheet)'],
+            ['session_idle_minutes', '60', 'int', 'security', 'Thời gian tự đăng xuất khi không hoạt động (phút)'],
+            ['evidence_retention_months', '18', 'int', 'evidence', 'Thời gian lưu trữ ảnh bằng chứng (tháng)'],
         ];
 
         foreach ($defaults as [$key, $val, $type, $group, $desc]) {
